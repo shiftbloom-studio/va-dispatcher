@@ -2378,8 +2378,8 @@ export const openApiDocument = {
     description:
       "Multi-tenant REST API for Virtual Airline scheduling, live dispatch, flights, SimBrief flight planning, simulator telemetry, membership administration, and ACARS messaging. All tenant data is resolved from authenticated organization membership or a scoped simulator-device credential; clients never supply a tenant ID.",
     license: {
-      name: "AGPL-3.0-or-later",
-      url: "https://www.gnu.org/licenses/agpl-3.0.html",
+      name: "MIT",
+      url: "https://opensource.org/licenses/MIT",
     },
   },
   externalDocs: {

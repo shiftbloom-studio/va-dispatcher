@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/shiftbloom-studio/va-dispatcher/actions/workflows/ci.yml/badge.svg)](https://github.com/shiftbloom-studio/va-dispatcher/actions/workflows/ci.yml)
 [![Security](https://github.com/shiftbloom-studio/va-dispatcher/actions/workflows/security.yml/badge.svg)](https://github.com/shiftbloom-studio/va-dispatcher/actions/workflows/security.yml)
-[![License: AGPL v3 or later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Multi-tenant Virtual Airline Live Dispatch & ACARS tool.
 
@@ -151,9 +151,6 @@ process in [SECURITY.md](SECURITY.md).
 ## License
 
 Copyright is held by the respective VA Dispatch contributors. The project is
-free software licensed under the [GNU Affero General Public License version 3
-or any later version](LICENSE) (`AGPL-3.0-or-later`). Operators who make a
-modified version available over a network must offer its corresponding source
-to users as required by the license. Hosted forks must set
-`NEXT_PUBLIC_SOURCE_URL` to the corresponding source for their deployed version;
-the application exposes this link in its legal notice.
+free software licensed under the [MIT License](LICENSE). Hosted forks set
+`NEXT_PUBLIC_SOURCE_URL` to their source. The application shows that link in
+its legal notice.

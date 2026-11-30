@@ -16,7 +16,7 @@ export function LegalNotice({ className = "" }: { className?: string }) {
         className="whitespace-nowrap underline hover:no-underline"
         href={`${repositoryUrl}/blob/main/LICENSE`}
       >
-        AGPL-3.0-or-later
+        MIT
       </a>
       <span aria-hidden="true"> · </span>
       <span>No warranty</span>

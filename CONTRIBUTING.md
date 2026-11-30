@@ -106,6 +106,5 @@ Issues, comments and pull requests that an agent wrote and posted on its own, wi
 ## Licensing of contributions
 
 Unless explicitly stated otherwise, any contribution intentionally submitted
-for inclusion in this project is licensed under the GNU Affero General Public
-License version 3 or any later version (`AGPL-3.0-or-later`). By contributing,
+for inclusion in this project is licensed under the MIT License. By contributing,
 you confirm that you have the right to submit the work under those terms.

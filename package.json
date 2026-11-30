@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Multi-tenant Virtual Airline Live Dispatch & ACARS tool",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "homepage": "https://github.com/shiftbloom-studio/va-dispatcher",
   "repository": {
     "type": "git",

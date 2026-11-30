@@ -242,5 +242,5 @@ higher-frequency polling, or third-party observability.
 - Use semantic version tags and publish user-visible changes and upgrade notes.
 - Never attach environment files, production data, credentials, or private logs.
 - State schema/config compatibility and rollback steps.
-- Confirm AGPL corresponding-source links for hosted forks.
+- Confirm source links for hosted forks.
 - Re-run auth, provider, header, cookie, browser, and privacy checks after dependency or platform upgrades.
