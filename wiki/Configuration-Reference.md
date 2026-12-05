@@ -64,7 +64,7 @@ Primary example: `apps/web/.env.example`.
 | `APP_ORIGIN`                         | Server only  | Production                 | Public origin for redirect URIs; set from `VA_HOSTNAME` by the Worker config   |
 | `API_INTERNAL_URL`                   | Server only  | Local or test override     | API origin for server calls; production uses the `API` service binding instead |
 | `API_ORIGIN`                         | Server/build | Local development          | `next dev` rewrites browser `/api/*` requests to this origin                   |
-| `NEXT_PUBLIC_SOURCE_URL`             | Browser      | Every hosted fork          | Corresponding source for the deployed AGPL version                             |
+| `NEXT_PUBLIC_SOURCE_URL`             | Browser      | Every hosted fork          | Source for the deployed version                                                |
 | `NEXT_PUBLIC_E2E_ROUTE_FIXTURE_MODE` | Browser      | Fast Playwright suite only | Selects deterministic intercepted UI fixtures                                  |
 | `NEXT_PUBLIC_E2E_FIXTURE_MODE`       | Browser      | Integrated test only       | Selects synthetic auth backed by the real local API/DB                         |
 | `E2E_FIXTURE_SECRET`                 | Server       | Integrated test only       | Signs server-to-API fixture identity; same test authority                      |

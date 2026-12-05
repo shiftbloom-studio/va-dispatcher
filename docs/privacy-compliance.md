@@ -186,9 +186,8 @@ Before adding any optional client-side service:
   (EU) 2024/3228 discontinued the platform and repealed its legal basis with
   effect from 20 July 2025.
 - Do not add generic “all rights reserved” or “written consent required” copy
-  for the application source. The repository is distributed under AGPL-3.0-or-
-  later, and the corresponding-source link must remain accurate for deployed
-  forks.
+  for the application source. The repository is distributed under the MIT
+  License, and the source link must remain accurate for deployed forks.
 - Treat generic liability exclusions as legal advice, not harmless boilerplate.
   Keep the factual flight-simulation limitation and have any broader exclusion
   reviewed for the actual operator and service.

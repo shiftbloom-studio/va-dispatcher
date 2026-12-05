@@ -120,9 +120,9 @@ Before adding an optional browser service:
 
 `/impressum` and `/privacy` are public and never read the session. Production rendering requires real legal operator, address, email, privacy contact, and supervisory-authority configuration. Placeholder or malformed values fail rather than being published.
 
-Hosted modified forks must set `NEXT_PUBLIC_SOURCE_URL` to the corresponding deployed source as required by AGPL-3.0-or-later.
+Hosted modified forks must set `NEXT_PUBLIC_SOURCE_URL` to the corresponding deployed source as required by MIT.
 
-Do not restore the discontinued EU ODR-platform link or add generic liability/copyright boilerplate that conflicts with the actual operator or AGPL license.
+Do not restore the discontinued EU ODR-platform link or add generic liability/copyright boilerplate that conflicts with the actual operator or the MIT License.
 
 ## Hoppie is not confidential
 

@@ -31,7 +31,7 @@
 - [ ] I updated documentation and example configuration where needed.
 - [ ] I considered tenant isolation, authorization, and data privacy.
 - [ ] I did not include secrets, credentials, or sensitive production data.
-- [ ] I have the right to contribute this work under `AGPL-3.0-or-later`.
+- [ ] I have the right to contribute this work under `MIT`.
 
 ## In your own words
 

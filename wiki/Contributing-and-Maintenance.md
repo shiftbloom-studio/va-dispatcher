@@ -1,6 +1,6 @@
 # Contributing and Maintenance
 
-VA Dispatch is AGPL-3.0-or-later open-source software. Contributions of code, tests, documentation, issues, and design feedback are welcome under the repository's contribution and conduct policies.
+VA Dispatch is MIT open-source software. Contributions of code, tests, documentation, issues, and design feedback are welcome under the repository's contribution and conduct policies.
 
 ## Before starting
 
@@ -112,7 +112,7 @@ See [`docs/maintainer-setup.md`](https://github.com/shiftbloom-studio/va-dispatc
 - Use semantic version tags and publish upgrade/rollback notes.
 - Keep attached artifacts free of secrets and personal data.
 - A hosted modified fork must expose its corresponding source through `NEXT_PUBLIC_SOURCE_URL`.
-- Contributions are AGPL-3.0-or-later unless explicitly and validly stated otherwise.
+- Contributions are MIT unless explicitly and validly stated otherwise.
 
 ## Getting help
 

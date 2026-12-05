@@ -36,9 +36,7 @@ describe("tenant sign-in", () => {
       "href",
       "https://github.com/shiftbloom-studio/va-dispatcher",
     );
-    expect(
-      screen.getByRole("link", { name: "AGPL-3.0-or-later" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "MIT" })).toBeInTheDocument();
     expect(screen.getByText("No warranty")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Continue to sign in" }),
