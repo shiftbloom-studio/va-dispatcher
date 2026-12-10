@@ -57,7 +57,9 @@ export default defineConfig({
       entrypoint: "vinext/server/fetch-handler",
       compatibilityDate: "2026-11-25",
       // nodejs_compat also populates process.env from vars and secrets.
-      compatibilityFlags: ["nodejs_compat"],
+      // webcrypto_modern_algorithms lets WebCrypto verify stem's ML-DSA-65
+      // ID tokens.
+      compatibilityFlags: ["nodejs_compat", "webcrypto_modern_algorithms"],
       // workers.dev and preview URLs would bypass the zone's WAF and rate
       // limiting, so the Worker is only reachable on its custom domain.
       workersDev: false,
