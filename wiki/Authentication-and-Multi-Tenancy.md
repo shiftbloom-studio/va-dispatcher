@@ -11,9 +11,9 @@ The web Worker is a confidential OIDC client. It uses the authorization code flo
 3. stem signs the person in with a one-time email code. A first sign-in creates the account.
 4. `/auth/callback` checks `state`, exchanges the code (again with `resource`), verifies the ID token and its `nonce`, and writes the app session.
 
-The app session is one encrypted, HttpOnly, `SameSite=Lax` cookie, `__Host-va-session`. It holds the access token, the rotating refresh token, the ID token (for sign-out), and the display profile. AES-256-GCM keys are derived from `AUTH_SESSION_SECRET` with HKDF. stem's own session cookie stays on stem's host.
+The app session has two parts. The tokens (the access token, the rotating refresh token, the ID token for sign-out, and the display profile) live server-side in the web Worker, in one `SESSIONS` Durable Object per session (strongly consistent across locations), named by a random 256-bit id and encrypted again with a key from `AUTH_SESSION_SECRET`. The browser holds only one encrypted, HttpOnly, `SameSite=Lax` cookie, `__Host-va-session`, with that id. stem's ML-DSA-65 tokens are about 5 KB each, more than a browser keeps in one cookie. Entries expire with the cookie after 30 days; a refresh overwrites the entry, and sign-out or an ended session deletes it. AES-256-GCM keys are derived from `AUTH_SESSION_SECRET` with HKDF. stem's own session cookie stays on stem's host.
 
-Access tokens are EdDSA JWTs (`typ: at+jwt`) for the API resource and live 10 minutes:
+Access tokens are JWTs (`typ: at+jwt`) for the API resource, signed with EdDSA (Ed25519) or ML-DSA-65, and live 10 minutes:
 
 - **Pages:** the proxy refreshes the token shortly before it expires. Server components cannot write cookies, so this happens before rendering.
 - **Browser:** code fetches its token from `/auth/token`. That route refreshes when needed, rejects cross-site requests through Fetch Metadata, and caches the token in memory.
@@ -58,7 +58,7 @@ Authorization: Bearer <stem access token>
 X-Tenant-Slug: vsas
 ```
 
-The API verifies the token against stem's JWKS (from OIDC discovery, or `AUTH_JWKS_URL`). It checks `iss` = `AUTH_ISSUER`, `aud` = `AUTH_AUDIENCE`, and `typ` = `at+jwt`. Then it requires:
+The API verifies the token against stem's JWKS (from OIDC discovery, or `AUTH_JWKS_URL`). It accepts the algorithms stem signs with, EdDSA (Ed25519) and ML-DSA-65, and rejects every other. It checks `iss` = `AUTH_ISSUER`, `aud` = `AUTH_AUDIENCE`, and `typ` = `at+jwt`. Both Workers verify ML-DSA-65 through WebCrypto, which needs the `webcrypto_modern_algorithms` compatibility flag in their configuration. Then it requires:
 
 - a subject (`sub`, a stable stem user ID);
 - a tenant: the one named by `X-Tenant-Slug`, or the only organization in the token when the header is absent;

@@ -14,7 +14,7 @@ Primary example: `apps/api/.dev.vars.example`; production values are in `apps/ap
 | `CORS_ORIGIN`                                     | `http://localhost:3000`          | Fallback cross-origin deployment                       | Comma-separated allowed web origins                                                                                                        |
 | `APP_ORIGIN`                                      | unset                            | Production and local real-provider flows               | Canonical public origin only; explicit HTTPS value is mandatory in Production                                                              |
 | `AUTH_ISSUER` / `AUTH_AUDIENCE`                   | unset                            | Real authentication                                    | OIDC issuer and expected audience of access tokens; required in production                                                                 |
-| `AUTH_JWKS_URL`                                   | issuer discovery                 | Optional                                               | Signing keys; defaults to `jwks_uri` from the issuer's discovery document                                                                  |
+| `AUTH_JWKS_URL`                                   | issuer discovery                 | Optional                                               | Signing keys; defaults to `jwks_uri` from the issuer's discovery document. EdDSA and ML-DSA-65 keys are accepted                           |
 | `AUTH_CLIENT_ID` / `AUTH_CLIENT_SECRET`           | unset                            | Invitations and directory sync                         | The app's OIDC client; used with the client credentials grant for stem's directory API. The secret is a secret                             |
 | `AUTH_STEP_UP_SECONDS`                            | `600`                            | Sensitive admin actions                                | Maximum age of the passkey sign-in those actions need; `0` turns the check off                                                             |
 | `AUTH_DEV_BYPASS`                                 | `false`                          | Local header-auth mode                                 | Allowed only when `NODE_ENV` is not `production`                                                                                           |
@@ -54,20 +54,20 @@ migrations with `wrangler d1 migrations apply`.
 
 Primary example: `apps/web/.env.example`.
 
-| Variable                             | Exposure     | Required when              | Purpose                                                                        |
-| ------------------------------------ | ------------ | -------------------------- | ------------------------------------------------------------------------------ |
-| `AUTH_ISSUER`                        | Server only  | Sign-in                    | stem issuer, for example `https://stem.example.com`                            |
-| `AUTH_CLIENT_ID`                     | Server only  | Sign-in                    | The app's OIDC client ID                                                       |
-| `AUTH_CLIENT_SECRET`                 | Server only  | Sign-in                    | The app's OIDC client secret (Worker secret)                                   |
-| `AUTH_AUDIENCE`                      | Server only  | Sign-in                    | API resource requested on authorize and token calls; same value as the API's   |
-| `AUTH_SESSION_SECRET`                | Server only  | Sign-in                    | 32+ random characters that encrypt the session cookie (Worker secret)          |
-| `APP_ORIGIN`                         | Server only  | Production                 | Public origin for redirect URIs; set from `VA_HOSTNAME` by the Worker config   |
-| `API_INTERNAL_URL`                   | Server only  | Local or test override     | API origin for server calls; production uses the `API` service binding instead |
-| `API_ORIGIN`                         | Server/build | Local development          | `next dev` rewrites browser `/api/*` requests to this origin                   |
-| `NEXT_PUBLIC_SOURCE_URL`             | Browser      | Every hosted fork          | Source for the deployed version                                                |
-| `NEXT_PUBLIC_E2E_ROUTE_FIXTURE_MODE` | Browser      | Fast Playwright suite only | Selects deterministic intercepted UI fixtures                                  |
-| `NEXT_PUBLIC_E2E_FIXTURE_MODE`       | Browser      | Integrated test only       | Selects synthetic auth backed by the real local API/DB                         |
-| `E2E_FIXTURE_SECRET`                 | Server       | Integrated test only       | Signs server-to-API fixture identity; same test authority                      |
+| Variable                             | Exposure     | Required when              | Purpose                                                                                             |
+| ------------------------------------ | ------------ | -------------------------- | --------------------------------------------------------------------------------------------------- |
+| `AUTH_ISSUER`                        | Server only  | Sign-in                    | stem issuer, for example `https://stem.example.com`                                                 |
+| `AUTH_CLIENT_ID`                     | Server only  | Sign-in                    | The app's OIDC client ID                                                                            |
+| `AUTH_CLIENT_SECRET`                 | Server only  | Sign-in                    | The app's OIDC client secret (Worker secret)                                                        |
+| `AUTH_AUDIENCE`                      | Server only  | Sign-in                    | API resource requested on authorize and token calls; same value as the API's                        |
+| `AUTH_SESSION_SECRET`                | Server only  | Sign-in                    | 32+ random characters that encrypt the session cookie and the stored session tokens (Worker secret) |
+| `APP_ORIGIN`                         | Server only  | Production                 | Public origin for redirect URIs; set from `VA_HOSTNAME` by the Worker config                        |
+| `API_INTERNAL_URL`                   | Server only  | Local or test override     | API origin for server calls; production uses the `API` service binding instead                      |
+| `API_ORIGIN`                         | Server/build | Local development          | `next dev` rewrites browser `/api/*` requests to this origin                                        |
+| `NEXT_PUBLIC_SOURCE_URL`             | Browser      | Every hosted fork          | Source for the deployed version                                                                     |
+| `NEXT_PUBLIC_E2E_ROUTE_FIXTURE_MODE` | Browser      | Fast Playwright suite only | Selects deterministic intercepted UI fixtures                                                       |
+| `NEXT_PUBLIC_E2E_FIXTURE_MODE`       | Browser      | Integrated test only       | Selects synthetic auth backed by the real local API/DB                                              |
+| `E2E_FIXTURE_SECRET`                 | Server       | Integrated test only       | Signs server-to-API fixture identity; same test authority                                           |
 
 Never enable fixture values in production. API and web code reject or ignore
 them there, and deployment configuration should remain explicit and clean.

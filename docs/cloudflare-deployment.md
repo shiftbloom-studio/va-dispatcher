@@ -2,10 +2,10 @@
 
 VA Dispatch runs as two Cloudflare Workers on one hostname:
 
-| Worker            | Source     | Serves                     | Bindings                                                    |
-| ----------------- | ---------- | -------------------------- | ----------------------------------------------------------- |
-| `va-dispatch-web` | `apps/web` | everything except `/api/*` | `API` service binding, KV data cache, Images, static assets |
-| `va-dispatch-api` | `apps/api` | `<host>/api/*` zone route  | D1 `DB`, R2 `TENANT_LOGOS`, cron triggers                   |
+| Worker            | Source     | Serves                     | Bindings                                                                               |
+| ----------------- | ---------- | -------------------------- | -------------------------------------------------------------------------------------- |
+| `va-dispatch-web` | `apps/web` | everything except `/api/*` | `API` service binding, KV data cache, `SESSIONS` Durable Object, Images, static assets |
+| `va-dispatch-api` | `apps/api` | `<host>/api/*` zone route  | D1 `DB`, R2 `TENANT_LOGOS`, cron triggers                                              |
 
 The web Worker is the origin for the hostname (custom domain). The API Worker
 claims `<host>/api/*` with a zone route, which takes precedence over the custom
@@ -37,6 +37,19 @@ all on Cloudflare.
   requests made with an access token never enter a shared cache. Static assets
   under `/_next/static` are served from Workers static assets with immutable
   caching, and `next/image` uses Cloudflare Images.
+- **Sign-in sessions (web):** the session tokens live in a Durable Object per
+  session (class `SessionObject`, binding `SESSIONS`, SQLite storage), under a
+  random id and encrypted with `AUTH_SESSION_SECRET`; the session cookie only
+  carries that id. stem's ML-DSA-65 tokens are about 5 KB each, more than one
+  cookie can hold. A Durable Object is strongly consistent, so a rotated
+  refresh token is visible at once from every location. An alarm deletes the
+  entry after 30 days, like the cookie. The class is exported from
+  `apps/web/worker/index.ts`, the Worker entry that wraps vinext's handler.
+- **Token signatures:** stem signs with EdDSA (Ed25519) or ML-DSA-65. Both
+  Workers accept exactly these two. ML-DSA-65 verification uses WebCrypto and
+  needs the `webcrypto_modern_algorithms` compatibility flag, which
+  `apps/api/wrangler.jsonc` and `apps/web/cloudflare.config.ts` set next to
+  `nodejs_compat`.
 
 ## One-time setup
 
@@ -44,8 +57,8 @@ all on Cloudflare.
    - D1 database `va-dispatch`
    - R2 bucket `va-dispatch-tenant-logos`
 
-   The web Worker's KV namespace and Images binding are provisioned on its
-   first deploy.
+   The web Worker's KV namespace, `SessionObject` Durable Object namespace and
+   Images binding are provisioned on its first deploy.
 
 2. **Connect both Workers to the repository with Workers Builds**
    (Workers & Pages → Create → Import a repository), one per Worker:
@@ -97,7 +110,8 @@ all on Cloudflare.
    - API: `AUTH_CLIENT_SECRET`, `TENANT_SECRETS_KEY`, `CRON_SECRET`,
      `SIMBRIEF_API_KEY`, `NAVIGRAPH_CLIENT_ID`, `NAVIGRAPH_CLIENT_SECRET`
    - Web: `AUTH_CLIENT_SECRET` (same value as the API) and `AUTH_SESSION_SECRET`
-     (32+ random characters; encrypts the session cookie)
+     (32+ random characters; encrypts the session cookie and the stored
+     session tokens)
 
 5. **Third-party callbacks:** register
    `https://<host>/api/v1/simbrief/oauth/callback` with Navigraph and use
