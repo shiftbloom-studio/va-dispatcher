@@ -5,6 +5,8 @@ import { exchangeCode, verifyIdToken } from "@/lib/auth/oidc";
 import { appOrigin, callbackUri } from "@/lib/auth/origin";
 import {
   cookieOptions,
+  deleteSession,
+  readSession,
   readTransaction,
   sealSession,
   SESSION_COOKIE,
@@ -79,5 +81,10 @@ export async function GET(request: NextRequest) {
     await sealSession(session, config),
     cookieOptions(SESSION_MAX_AGE_SECONDS),
   );
+  // A step-up or a new sign-in replaces the session; drop the old entry.
+  // Best effort: it expires on its own.
+  await readSession(request.cookies.get(SESSION_COOKIE)?.value, config)
+    .then(deleteSession)
+    .catch(() => undefined);
   return response;
 }

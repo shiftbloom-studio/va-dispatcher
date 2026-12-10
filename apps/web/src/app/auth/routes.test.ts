@@ -17,13 +17,24 @@ import { GET as login } from "./login/route";
 import { POST as logout } from "./logout/route";
 import { GET as token } from "./token/route";
 import {
+  readSession,
   SESSION_COOKIE,
+  SESSION_MAX_AGE_SECONDS,
   TRANSACTION_COOKIE,
   sealSession,
 } from "@/lib/auth/session";
 import { authConfig } from "@/lib/auth/config";
 
 const ORIGIN = "https://va.example.test";
+
+function unsignedJwt(payload: Record<string, unknown>) {
+  const part = (value: unknown) =>
+    btoa(JSON.stringify(value))
+      .replace(/=+$/, "")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_");
+  return `${part({ alg: "none" })}.${part(payload)}.`;
+}
 
 beforeEach(() => {
   vi.stubGlobal("crypto", webcrypto);
@@ -150,6 +161,60 @@ describe("sign-in routes", () => {
         ([url]) => String(url) === discovery.revocation_endpoint,
       );
     expect(String(revoke?.[1]?.body)).toContain("token=refresh-1");
+    // The stored tokens are gone, so a copied cookie no longer works.
+    await expect(readSession(sealed, authConfig())).resolves.toBeNull();
+  });
+
+  it("writes a rotated refresh token back to the store", async () => {
+    const config = authConfig();
+    const sealed = await sealSession(
+      {
+        sub: "user-1",
+        name: null,
+        email: null,
+        accessToken: "access-1",
+        accessTokenExpiresAt: Math.floor(Date.now() / 1000) + 30,
+        refreshToken: "refresh-1",
+        idToken: "id-1",
+      },
+      config,
+    );
+    const before = await readSession(sealed, config);
+    // A ~5 KB access token, as stem issues with ML-DSA-65.
+    const accessToken = unsignedJwt({
+      exp: Math.floor(Date.now() / 1000) + 600,
+      padding: "s".repeat(4412),
+    });
+    vi.mocked(fetch).mockImplementation(async (url) =>
+      String(url).endsWith("/.well-known/openid-configuration")
+        ? Response.json(discovery)
+        : String(url) === discovery.token_endpoint
+          ? Response.json({
+              access_token: accessToken,
+              refresh_token: "refresh-2",
+            })
+          : new Response(null, { status: 404 }),
+    );
+
+    const response = await token(
+      new NextRequest(`${ORIGIN}/auth/token`, {
+        headers: {
+          cookie: `${SESSION_COOKIE}=${sealed}`,
+          "sec-fetch-site": "same-origin",
+        },
+      }),
+    );
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ accessToken });
+    const cookie = response.cookies.get(SESSION_COOKIE)!;
+    expect(cookie.value.length).toBeLessThan(512);
+    expect(cookie.maxAge).toBe(SESSION_MAX_AGE_SECONDS);
+    await expect(readSession(cookie.value, config)).resolves.toMatchObject({
+      id: before!.id,
+      accessToken,
+      refreshToken: "refresh-2",
+      idToken: "id-1",
+    });
   });
 
   it("refuses a cross-site sign-out", async () => {

@@ -15,6 +15,7 @@ import { GET as callback } from "./callback/route";
 import { GET as login } from "./login/route";
 import { authConfig } from "@/lib/auth/config";
 import {
+  readSession,
   readTransaction,
   sealSession,
   SESSION_COOKIE,
@@ -152,9 +153,15 @@ describe("passkey step-up sign-in", () => {
 
   it("returns to the action with a new session for the same person", async () => {
     const { back } = await stepUp();
+    const previous = back.cookies.get(SESSION_COOKIE)!.value;
     const response = await callback(back);
     expect(response.headers.get("location")).toBe(`${ORIGIN}/vsas/admin`);
     expect(response.cookies.get(SESSION_COOKIE)?.value).toBeTruthy();
+    // The replaced session's stored tokens are dropped.
+    await expect(readSession(previous, authConfig())).resolves.toBeNull();
+    await expect(
+      readSession(response.cookies.get(SESSION_COOKIE)!.value, authConfig()),
+    ).resolves.toMatchObject({ sub: "user-1" });
   });
 
   it("keeps the session when someone else confirms", async () => {
@@ -165,5 +172,8 @@ describe("passkey step-up sign-in", () => {
       `${ORIGIN}/auth/error?reason=account`,
     );
     expect(response.cookies.get(SESSION_COOKIE)).toBeUndefined();
+    await expect(
+      readSession(back.cookies.get(SESSION_COOKIE)!.value, authConfig()),
+    ).resolves.toMatchObject({ sub: "user-1" });
   });
 });

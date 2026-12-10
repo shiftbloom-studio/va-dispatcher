@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { AuthNotConfiguredError, authConfig } from "@/lib/auth/config";
 import {
   cookieOptions,
+  deleteSession,
   ensureFreshSession,
   readSession,
   sealSession,
@@ -57,7 +58,10 @@ export async function GET(request: NextRequest) {
       { error: "signed_out" },
       { status: 401, headers: { "Cache-Control": "no-store" } },
     );
-    if (session) response.cookies.delete(SESSION_COOKIE);
+    if (session) {
+      response.cookies.delete(SESSION_COOKIE);
+      await deleteSession(session);
+    }
     return response;
   }
   const response = NextResponse.json(
