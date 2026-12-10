@@ -15,36 +15,36 @@ type Discovery = {
 
 export const AUTH_SCOPES = "openid profile email offline_access orgs";
 
-const discoveryCache = new Map<string, Promise<Discovery>>();
+// Only settled values are cached between requests. On Workers a pending
+// promise belongs to the request that created it: if that request ends
+// first, the promise never settles and every later request awaiting it
+// fails. So concurrent first requests each fetch, and the first success wins.
+const discoveryCache = new Map<string, Discovery>();
 const jwksCache = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 
-export function discover(issuer: string): Promise<Discovery> {
-  let pending = discoveryCache.get(issuer);
-  if (!pending) {
-    pending = identityFetch(issuer)(
-      `${issuer}/.well-known/openid-configuration`,
-      {
-        headers: { Accept: "application/json" },
-      },
-    ).then(async (response) => {
-      const document = (await response
-        .json()
-        .catch(() => null)) as Partial<Discovery> | null;
-      if (
-        !response.ok ||
-        typeof document?.authorization_endpoint !== "string" ||
-        typeof document.token_endpoint !== "string" ||
-        typeof document.jwks_uri !== "string"
-      ) {
-        throw new Error("Identity provider discovery failed");
-      }
-      return document as Discovery;
-    });
-    // A failed lookup must not stick for the life of the isolate.
-    pending.catch(() => discoveryCache.delete(issuer));
-    discoveryCache.set(issuer, pending);
+export async function discover(issuer: string): Promise<Discovery> {
+  const cached = discoveryCache.get(issuer);
+  if (cached) return cached;
+  const response = await identityFetch(issuer)(
+    `${issuer}/.well-known/openid-configuration`,
+    {
+      headers: { Accept: "application/json" },
+    },
+  );
+  const document = (await response
+    .json()
+    .catch(() => null)) as Partial<Discovery> | null;
+  if (
+    !response.ok ||
+    typeof document?.authorization_endpoint !== "string" ||
+    typeof document.token_endpoint !== "string" ||
+    typeof document.jwks_uri !== "string"
+  ) {
+    // Failures are not cached; the next request tries again.
+    throw new Error("Identity provider discovery failed");
   }
-  return pending;
+  discoveryCache.set(issuer, document as Discovery);
+  return document as Discovery;
 }
 
 export type TokenSet = {
