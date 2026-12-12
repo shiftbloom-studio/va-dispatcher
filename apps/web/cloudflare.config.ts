@@ -1,4 +1,4 @@
-import { bindings, defineConfig, defineWorker } from "cf/config";
+import { bindings, defineConfig, defineWorker, exports } from "cf/config";
 
 /**
  * Web Worker for the vinext build of this Next.js app.
@@ -54,10 +54,16 @@ export default defineConfig({
 
     return {
       name: "va-dispatch-web",
-      entrypoint: "vinext/server/fetch-handler",
+      // vinext's fetch handler plus the app's Durable Object classes.
+      entrypoint: "./worker/index.ts",
+      exports: {
+        SessionObject: exports.durableObject({ storage: "sqlite" }),
+      },
       compatibilityDate: "2026-11-25",
       // nodejs_compat also populates process.env from vars and secrets.
-      compatibilityFlags: ["nodejs_compat"],
+      // webcrypto_modern_algorithms lets WebCrypto verify stem's ML-DSA-65
+      // ID tokens.
+      compatibilityFlags: ["nodejs_compat", "webcrypto_modern_algorithms"],
       // workers.dev and preview URLs would bypass the zone's WAF and rate
       // limiting, so the Worker is only reachable on its custom domain.
       workersDev: false,
@@ -75,6 +81,13 @@ export default defineConfig({
         ASSETS: bindings.assets(),
         IMAGES: bindings.images(),
         VINEXT_KV_CACHE: bindings.kv(),
+        // Session tokens (src/lib/auth/session-store.ts), one Durable Object
+        // per session. stem's ML-DSA-65 tokens are too large for a cookie,
+        // so the cookie holds only an id.
+        SESSIONS: bindings.durableObject({
+          worker: "va-dispatch-web",
+          exportName: "SessionObject",
+        }),
         // Server components reach the API through this service binding; a
         // same-zone fetch cannot target a zone route. Local development uses
         // API_ORIGIN (wrangler dev on port 3001) instead.

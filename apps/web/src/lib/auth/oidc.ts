@@ -213,8 +213,9 @@ export async function verifyIdToken(
   const { payload } = await jwtVerify(idToken, jwks, {
     issuer: config.issuer,
     audience: config.clientId,
-    // stem signs with Ed25519 only.
-    algorithms: ["EdDSA"],
+    // stem signs with Ed25519 or ML-DSA-65 (post-quantum). On Workers,
+    // ML-DSA needs the webcrypto_modern_algorithms compatibility flag.
+    algorithms: ["EdDSA", "ML-DSA-65"],
   });
   if (payload.nonce !== nonce || typeof payload.sub !== "string") {
     throw new Error("ID token nonce or subject mismatch");

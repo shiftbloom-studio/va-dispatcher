@@ -1,10 +1,26 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { webcrypto } from "node:crypto";
+import { exportJWK, generateKeyPair, SignJWT, type JWK } from "jose";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import type { AuthConfig } from "@/lib/auth/config";
-import { CLIENT_IP_HEADER, exchangeCode, refreshTokens } from "@/lib/auth/oidc";
+import {
+  CLIENT_IP_HEADER,
+  exchangeCode,
+  refreshTokens,
+  verifyIdToken,
+} from "@/lib/auth/oidc";
 
 const ISSUER = "https://stem-oidc.example.test";
 const TOKEN_ENDPOINT = `${ISSUER}/api/auth/oauth2/token`;
+const JWKS_URI = `${ISSUER}/api/auth/jwks`;
 
 const config = {
   issuer: ISSUER,
@@ -12,6 +28,20 @@ const config = {
   clientSecret: "va-secret",
   resource: "https://va.example.test/api",
 } as AuthConfig;
+
+/** stem's signing algorithms, plus one it never uses. */
+const ALGORITHMS = {
+  EdDSA: "Ed25519",
+  "ML-DSA-65": "ML-DSA-65",
+  ES256: "ES256",
+} as const;
+type Alg = keyof typeof ALGORITHMS;
+
+const signingKeys = {} as Record<
+  Alg,
+  Awaited<ReturnType<typeof generateKeyPair>>["privateKey"]
+>;
+const jwks: JWK[] = [];
 
 function unsignedJwt(payload: Record<string, unknown>) {
   const part = (value: unknown) =>
@@ -22,15 +52,31 @@ function unsignedJwt(payload: Record<string, unknown>) {
   return `${part({ alg: "none" })}.${part(payload)}.`;
 }
 
+function idToken(alg: Alg, nonce = "nonce-1") {
+  return new SignJWT({
+    nonce,
+    name: "Test Pilot",
+    email: "pilot@example.test",
+  })
+    .setProtectedHeader({ alg, kid: alg })
+    .setIssuer(ISSUER)
+    .setAudience(config.clientId)
+    .setSubject("user-1")
+    .setIssuedAt()
+    .setExpirationTime("5m")
+    .sign(signingKeys[alg]);
+}
+
 const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
   const url = String(input instanceof Request ? input.url : input);
   if (url.endsWith("/.well-known/openid-configuration")) {
     return Response.json({
       authorization_endpoint: `${ISSUER}/api/auth/oauth2/authorize`,
       token_endpoint: TOKEN_ENDPOINT,
-      jwks_uri: `${ISSUER}/api/auth/jwks`,
+      jwks_uri: JWKS_URI,
     });
   }
+  if (url === JWKS_URI) return Response.json({ keys: jwks });
   return Response.json({
     access_token: unsignedJwt({ exp: Math.floor(Date.now() / 1000) + 600 }),
     refresh_token: "refresh-2",
@@ -44,8 +90,19 @@ function tokenCallHeaders(): Headers {
   return new Headers(call?.[1].headers);
 }
 
+beforeAll(async () => {
+  // jsdom has no WebCrypto; Node's has Ed25519 and ML-DSA.
+  vi.stubGlobal("crypto", webcrypto);
+  for (const [alg, keyType] of Object.entries(ALGORITHMS)) {
+    const pair = await generateKeyPair(keyType);
+    signingKeys[alg as Alg] = pair.privateKey;
+    jwks.push({ ...(await exportJWK(pair.publicKey)), kid: alg, alg });
+  }
+});
+
 beforeEach(() => {
   fetchMock.mockClear();
+  vi.stubGlobal("crypto", webcrypto);
   vi.stubGlobal("fetch", fetchMock);
 });
 
@@ -71,5 +128,32 @@ describe("token requests", () => {
     const headers = tokenCallHeaders();
     expect(headers.get("Authorization")).toMatch(/^Basic /);
     expect(headers.has(CLIENT_IP_HEADER)).toBe(false);
+  });
+});
+
+describe("ID token verification", () => {
+  it.each(["EdDSA", "ML-DSA-65"] as const)(
+    "accepts an ID token signed with %s",
+    async (alg) => {
+      await expect(
+        verifyIdToken(config, await idToken(alg), "nonce-1"),
+      ).resolves.toEqual({
+        sub: "user-1",
+        name: "Test Pilot",
+        email: "pilot@example.test",
+      });
+    },
+  );
+
+  it("rejects an ID token signed with an algorithm stem does not use", async () => {
+    await expect(
+      verifyIdToken(config, await idToken("ES256"), "nonce-1"),
+    ).rejects.toMatchObject({ code: "ERR_JOSE_ALG_NOT_ALLOWED" });
+  });
+
+  it("rejects an ML-DSA-65 ID token with another nonce", async () => {
+    await expect(
+      verifyIdToken(config, await idToken("ML-DSA-65", "other"), "nonce-1"),
+    ).rejects.toThrow("nonce");
   });
 });

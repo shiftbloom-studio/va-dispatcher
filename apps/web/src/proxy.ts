@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { authConfig } from "@/lib/auth/config";
 import {
   cookieOptions,
+  deleteSession,
   ensureFreshSession,
   readSession,
   sealSession,
@@ -85,6 +86,7 @@ async function refreshSession(request: NextRequest) {
     result.kind === "refreshed"
       ? await sealSession(result.session, config)
       : null;
+  if (!sealed) await deleteSession(session);
   if (sealed) request.cookies.set(SESSION_COOKIE, sealed);
   else request.cookies.delete(SESSION_COOKIE);
   const headers = new Headers(request.headers);

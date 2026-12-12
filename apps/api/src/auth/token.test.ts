@@ -1,15 +1,30 @@
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
+import { Hono } from "hono";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { setDbForTests, type Db } from "../db/client.js";
 import { loadEnv, resetEnvCache } from "../env.js";
 import { AppError } from "../lib/errors.js";
+import { errorHandler } from "../middleware/error.js";
+import { requireUser, type AppVariables } from "../middleware/auth.js";
 import { setAccessTokenKeysForTests, verifyAccessToken } from "./token.js";
 
 const ISSUER = "https://auth.example.test";
 const AUDIENCE = "va-dispatch-api";
 const CLIENT_ID = "va-client";
 
-let privateKey: Awaited<ReturnType<typeof generateKeyPair>>["privateKey"];
+/** stem's signing algorithms, plus one it never uses. */
+const ALGORITHMS = {
+  EdDSA: "Ed25519",
+  "ML-DSA-65": "ML-DSA-65",
+  ES256: "ES256",
+} as const;
+type Alg = keyof typeof ALGORITHMS;
+
+const privateKeys = {} as Record<
+  Alg,
+  Awaited<ReturnType<typeof generateKeyPair>>["privateKey"]
+>;
 
 async function token(
   claims: Record<string, unknown>,
@@ -19,12 +34,14 @@ async function token(
     subject?: string | null;
     typ?: string;
     clientId?: string;
+    alg?: Alg;
   } = {},
 ) {
+  const alg = options.alg ?? "EdDSA";
   const jwt = new SignJWT({ azp: options.clientId ?? CLIENT_ID, ...claims })
     .setProtectedHeader({
-      alg: "EdDSA",
-      kid: "test",
+      alg,
+      kid: alg,
       typ: options.typ ?? "at+jwt",
     })
     .setIssuer(options.issuer ?? ISSUER)
@@ -32,19 +49,18 @@ async function token(
     .setIssuedAt()
     .setExpirationTime("5m");
   if (options.subject !== null) jwt.setSubject(options.subject ?? "user_1");
-  return jwt.sign(privateKey);
+  return jwt.sign(privateKeys[alg]);
 }
 
 describe("access token verification", () => {
   beforeAll(async () => {
-    const pair = await generateKeyPair("Ed25519");
-    privateKey = pair.privateKey;
-    const jwk = {
-      ...(await exportJWK(pair.publicKey)),
-      kid: "test",
-      alg: "EdDSA",
-    };
-    setAccessTokenKeysForTests(createLocalJWKSet({ keys: [jwk] }));
+    const keys = [];
+    for (const [alg, keyType] of Object.entries(ALGORITHMS)) {
+      const pair = await generateKeyPair(keyType);
+      privateKeys[alg as Alg] = pair.privateKey;
+      keys.push({ ...(await exportJWK(pair.publicKey)), kid: alg, alg });
+    }
+    setAccessTokenKeysForTests(createLocalJWKSet({ keys }));
   });
 
   beforeEach(() => {
@@ -143,5 +159,52 @@ describe("access token verification", () => {
     await expect(verifyAccessToken(await token({}))).rejects.toMatchObject({
       code: "INTERNAL",
     });
+  });
+
+  it.each(["EdDSA", "ML-DSA-65"] as const)(
+    "accepts a token signed with %s",
+    async (alg) => {
+      await expect(
+        verifyAccessToken(await token({ orgs: { org_1: "member" } }, { alg })),
+      ).resolves.toMatchObject({
+        userId: "user_1",
+        orgs: { org_1: "member" },
+      });
+    },
+  );
+
+  it("rejects a token signed with an algorithm stem does not use", async () => {
+    const result = verifyAccessToken(
+      await token({ orgs: { org_1: "member" } }, { alg: "ES256" }),
+    );
+    await expect(result).rejects.toBeInstanceOf(AppError);
+    await expect(result).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
+  it("accepts a ~5 KB ML-DSA-65 bearer token in the auth middleware", async () => {
+    const app = new Hono<{ Variables: AppVariables }>();
+    app.onError(errorHandler);
+    app.use("*", requireUser);
+    app.get("/", (c) => c.json(c.get("authUser")));
+    const bearer = await token(
+      { email: "pilot@example.test", email_verified: true },
+      { alg: "ML-DSA-65" },
+    );
+    // The 3309-byte signature alone is 4412 base64url characters.
+    expect(bearer.length).toBeGreaterThan(4500);
+
+    setDbForTests({} as Db);
+    try {
+      const response = await app.request("/", {
+        headers: { Authorization: `Bearer ${bearer}` },
+      });
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toMatchObject({
+        authUserId: "user_1",
+        email: "pilot@example.test",
+      });
+    } finally {
+      setDbForTests(null);
+    }
   });
 });

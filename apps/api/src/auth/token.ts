@@ -118,8 +118,9 @@ export async function verifyAccessToken(
         issuer: config.AUTH_ISSUER,
         audience: config.AUTH_AUDIENCE,
         typ: "at+jwt",
-        // stem signs with Ed25519 only.
-        algorithms: ["EdDSA"],
+        // stem signs with Ed25519 or ML-DSA-65 (post-quantum). On Workers,
+        // ML-DSA needs the webcrypto_modern_algorithms compatibility flag.
+        algorithms: ["EdDSA", "ML-DSA-65"],
       },
     ));
   } catch (error) {

@@ -19,7 +19,7 @@ Compromise or misconfiguration at one boundary must not be assumed safe because 
 
 ### Authentication and tenant isolation
 
-- stem access-token (EdDSA JWT) verification on business routes.
+- stem access-token (EdDSA or ML-DSA-65 JWT) verification on business routes.
 - Membership in the tenant's organization (`orgs` claim) required for business data; the narrow application route
   verifies a user without organization context and exposes no operational data.
 - Narrow trusted bootstrap for only `VSAS_AUTH_ORG_ID`.
@@ -86,18 +86,19 @@ Actions are pinned to full commit SHAs. Keep `github/codeql-action/init` and `gi
 
 ## Personal and linkable data inventory
 
-| System              | Data                                                                                                                                  |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| stem                | User/org IDs, email, name, role/invitation state, sign-in codes, sessions                                                             |
-| Memberships         | stem user ID, active or requested role (according to status), display name, callsign, SimBrief/Navigraph identity, application/status |
-| Schedule requests   | Availability, preferences, notes, status, reasons, timestamps                                                                         |
-| Flights             | Pilot assignment, route/schedule, notes, lifecycle reasons, OOOI fields                                                               |
-| Dispatch planning   | Release revisions, weather/fuel/payload, remarks, SimBrief request/OFP                                                                |
-| Simulator telemetry | Device identity, position/phase samples, recent track, OOOI provenance                                                                |
-| ACARS               | Station identifiers, message text, provider metadata, actor, timestamps                                                               |
-| Audit events        | Actor, action, entity IDs, metadata, time                                                                                             |
-| Privacy operations  | Policy, request/hold/task state, approvals, reports, export cursor                                                                    |
-| Infrastructure      | Request IDs, IP and HTTP/security logs at providers                                                                                   |
+| System              | Data                                                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| stem                | User/org IDs, email, name, role/invitation state, sign-in codes, sessions                                                                   |
+| Sign-in sessions    | Encrypted stem tokens (with name and email) in the web Worker's `SESSIONS` Durable Objects; deleted at sign-out, else expired after 30 days |
+| Memberships         | stem user ID, active or requested role (according to status), display name, callsign, SimBrief/Navigraph identity, application/status       |
+| Schedule requests   | Availability, preferences, notes, status, reasons, timestamps                                                                               |
+| Flights             | Pilot assignment, route/schedule, notes, lifecycle reasons, OOOI fields                                                                     |
+| Dispatch planning   | Release revisions, weather/fuel/payload, remarks, SimBrief request/OFP                                                                      |
+| Simulator telemetry | Device identity, position/phase samples, recent track, OOOI provenance                                                                      |
+| ACARS               | Station identifiers, message text, provider metadata, actor, timestamps                                                                     |
+| Audit events        | Actor, action, entity IDs, metadata, time                                                                                                   |
+| Privacy operations  | Policy, request/hold/task state, approvals, reports, export cursor                                                                          |
+| Infrastructure      | Request IDs, IP and HTTP/security logs at providers                                                                                         |
 
 Treat every free-text field as potentially personal. Do not solicit sensitive or unrelated information.
 

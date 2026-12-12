@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { authConfig } from "@/lib/auth/config";
 import { endSessionUrl, revokeRefreshToken } from "@/lib/auth/oidc";
 import { appOrigin } from "@/lib/auth/origin";
-import { readSession, SESSION_COOKIE } from "@/lib/auth/session";
+import { deleteSession, readSession, SESSION_COOKIE } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +26,7 @@ export async function POST(request: NextRequest) {
   if (session?.refreshToken) {
     await revokeRefreshToken(config, session.refreshToken).catch(() => false);
   }
+  await deleteSession(session);
   const home = `${appOrigin(request)}/`;
   const location =
     (await endSessionUrl(config, {

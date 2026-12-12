@@ -14,6 +14,7 @@ import type { AuthConfig } from "@/lib/auth/config";
 import { TokenRequestError } from "@/lib/auth/oidc";
 import { seal, unseal } from "@/lib/auth/seal";
 import {
+  deleteSession,
   ensureFreshSession,
   readSession,
   safeReturnTo,
@@ -70,6 +71,67 @@ describe("cookie sealing", () => {
     await expect(readSession(sealed, config)).resolves.toMatchObject({
       sub: "user-1",
     });
+  });
+});
+
+describe("session store", () => {
+  it("keeps the tokens server-side under a random id", async () => {
+    const first = await readSession(
+      await sealSession(session(), config),
+      config,
+    );
+    const second = await readSession(
+      await sealSession(session(), config),
+      config,
+    );
+    expect(first?.id).toMatch(/^[\w-]{43}$/);
+    expect(second?.id).not.toBe(first?.id);
+    expect(first).toMatchObject({ accessToken: "access-1", idToken: "id-1" });
+  });
+
+  it("writes a refreshed session back under the same id", async () => {
+    const cookie = await sealSession(session(), config);
+    const current = await readSession(cookie, config);
+    const rotated = await sealSession(
+      { ...current!, accessToken: "access-2", refreshToken: "refresh-2" },
+      config,
+    );
+    const read = await readSession(rotated, config);
+    expect(read).toMatchObject({
+      id: current!.id,
+      accessToken: "access-2",
+      refreshToken: "refresh-2",
+    });
+    // The previous cookie value points at the same, now rotated entry.
+    await expect(readSession(cookie, config)).resolves.toMatchObject({
+      refreshToken: "refresh-2",
+    });
+  });
+
+  it("ends the session when its entry is deleted", async () => {
+    const cookie = await sealSession(session(), config);
+    await deleteSession(await readSession(cookie, config));
+    await expect(readSession(cookie, config)).resolves.toBeNull();
+  });
+
+  it("ignores a cookie sealed with another secret", async () => {
+    const cookie = await sealSession(session(), config);
+    await expect(
+      readSession(cookie, {
+        ...config,
+        sessionSecret: `${config.sessionSecret}!`,
+      }),
+    ).resolves.toBeNull();
+  });
+
+  it("still reads a cookie from before the store, without an id", async () => {
+    const legacy = await seal(session(), config.sessionSecret, "session");
+    const read = await readSession(legacy, config);
+    expect(read).toMatchObject({ sub: "user-1", accessToken: "access-1" });
+    expect(read?.id).toBeUndefined();
+    // Its next write moves it to the store.
+    const moved = await readSession(await sealSession(read!, config), config);
+    expect(moved?.id).toMatch(/^[\w-]{43}$/);
   });
 });
 
@@ -146,15 +208,16 @@ describe("post-sign-in destinations", () => {
     expect(safeReturnTo(input)).toBe(expected);
   });
 
-  it("keeps a session with ten organizations under the cookie size limit", async () => {
+  it("keeps a session with two ~5 KB ML-DSA-65 tokens under the cookie size limit", async () => {
     const orgs = Object.fromEntries(
       Array.from({ length: 10 }, (_, i) => [
         crypto.randomUUID(),
         i ? "pilot" : "owner",
       ]),
     );
+    // An ML-DSA-65 signature is 3309 bytes: 4412 base64url characters.
     const jwt = (claims: object) =>
-      `${"e".repeat(36)}.${btoa(JSON.stringify(claims))}.${"s".repeat(86)}`;
+      `${"e".repeat(48)}.${btoa(JSON.stringify(claims))}.${"s".repeat(4412)}`;
     const common = {
       iss: config.issuer,
       sub: crypto.randomUUID(),
@@ -165,26 +228,31 @@ describe("post-sign-in destinations", () => {
       email: "someone.with.a.long.address@example.test",
       name: "Someone With A Fairly Long Display Name",
     };
+    const accessToken = jwt({
+      ...common,
+      client_id: "va-client",
+      azp: "va-client",
+      scope: "openid profile email offline_access orgs",
+      email_verified: true,
+      orgs,
+    });
+    const idToken = jwt({
+      ...common,
+      aud: config.clientId,
+      nonce: "n".repeat(43),
+    });
+    expect(accessToken.length).toBeGreaterThan(5000);
+    expect(idToken.length).toBeGreaterThan(4500);
     const sealed = await sealSession(
-      session({
-        accessToken: jwt({
-          ...common,
-          client_id: "va-client",
-          azp: "va-client",
-          scope: "openid profile email offline_access orgs",
-          email_verified: true,
-          orgs,
-        }),
-        idToken: jwt({
-          ...common,
-          aud: config.clientId,
-          nonce: "n".repeat(43),
-        }),
-        refreshToken: "r".repeat(64),
-      }),
+      session({ accessToken, idToken, refreshToken: "r".repeat(64) }),
       config,
     );
     // Browsers drop a Set-Cookie over 4096 bytes, name and attributes included.
     expect(sealed.length + 100).toBeLessThan(4096);
+    // The tokens stay whole in the store.
+    await expect(readSession(sealed, config)).resolves.toMatchObject({
+      accessToken,
+      idToken,
+    });
   });
 });

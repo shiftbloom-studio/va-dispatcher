@@ -2,12 +2,14 @@ import "server-only";
 
 import type { AuthConfig } from "@/lib/auth/config";
 import { refreshTokens, TokenRequestError } from "@/lib/auth/oidc";
-import { seal, unseal } from "@/lib/auth/seal";
+import { randomToken, seal, unseal } from "@/lib/auth/seal";
+import { sessionStore } from "@/lib/auth/session-store";
 
 /**
- * The app's own session, kept in one encrypted, HttpOnly cookie. stem's
- * session cookie stays on stem's host; this cookie holds the tokens stem
- * issued to this app.
+ * The app's own session. stem's session cookie stays on stem's host; this
+ * session holds the tokens stem issued to this app. They live in the
+ * session store (see session-store.ts); the encrypted, HttpOnly cookie only
+ * carries a random id for them.
  */
 export type Session = {
   sub: string;
@@ -19,6 +21,13 @@ export type Session = {
   refreshToken: string | null;
   idToken: string | null;
 };
+
+/**
+ * A session as read from a request. `id` names its store entry; it is
+ * missing for a cookie written before the store existed, which still holds
+ * the whole session and moves to the store at its next refresh.
+ */
+export type StoredSession = Session & { id?: string };
 
 /** Short-lived state between the authorize redirect and the callback. */
 export type AuthTransaction = {
@@ -40,7 +49,10 @@ export const TRANSACTION_COOKIE = secure ? "__Host-va-auth" : "va-auth";
 
 /** Refresh this many seconds before the access token expires. */
 export const REFRESH_SKEW_SECONDS = 60;
-/** Refresh tokens live much longer, but the cookie need not outlive a month. */
+/**
+ * Refresh tokens live much longer, but the cookie and its store entry need
+ * not outlive a month.
+ */
 export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 export const TRANSACTION_MAX_AGE_SECONDS = 10 * 60;
 
@@ -54,12 +66,69 @@ export function cookieOptions(maxAge: number) {
   };
 }
 
-export function sealSession(session: Session, config: AuthConfig) {
-  return seal(session, config.sessionSecret, "session");
+const storeKey = (id: string) => `session:${id}`;
+
+/**
+ * Write the session to the store and return the cookie value for it. A
+ * session read from a request keeps its id, so a refresh overwrites its own
+ * entry; a new sign-in gets a new random 256-bit id.
+ */
+export async function sealSession(session: StoredSession, config: AuthConfig) {
+  const { id = randomToken(32), ...data } = session;
+  const stored: Session = {
+    sub: data.sub,
+    name: data.name,
+    email: data.email,
+    accessToken: data.accessToken,
+    accessTokenExpiresAt: data.accessTokenExpiresAt,
+    refreshToken: data.refreshToken,
+    idToken: data.idToken,
+  };
+  await (
+    await sessionStore()
+  ).put(
+    storeKey(id),
+    await seal(stored, config.sessionSecret, "session-store"),
+    SESSION_MAX_AGE_SECONDS,
+  );
+  return seal({ id }, config.sessionSecret, "session");
 }
 
-export function readSession(value: string | undefined, config: AuthConfig) {
-  return unseal<Session>(value, config.sessionSecret, "session");
+/** The session behind a cookie value, or null when there is none. */
+export async function readSession(
+  value: string | undefined,
+  config: AuthConfig,
+): Promise<StoredSession | null> {
+  const cookie = await unseal<{ id?: unknown } & Partial<Session>>(
+    value,
+    config.sessionSecret,
+    "session",
+  );
+  if (!cookie) return null;
+  if (typeof cookie.id !== "string") {
+    // A cookie from before the session store holds the whole session.
+    return typeof cookie.accessToken === "string" ? (cookie as Session) : null;
+  }
+  const stored = await (await sessionStore()).get(storeKey(cookie.id));
+  const session = await unseal<Session>(
+    stored ?? undefined,
+    config.sessionSecret,
+    "session-store",
+  );
+  return session ? { ...session, id: cookie.id } : null;
+}
+
+/**
+ * Remove a session's store entry (sign-out, ended or replaced session).
+ * Best effort: a failed delete leaves an entry that expires on its own.
+ */
+export async function deleteSession(session: StoredSession | null) {
+  if (!session?.id) return;
+  await (
+    await sessionStore()
+  )
+    .delete(storeKey(session.id))
+    .catch(() => undefined);
 }
 
 export function sealTransaction(tx: AuthTransaction, config: AuthConfig) {
@@ -82,16 +151,16 @@ export function accessTokenFresh(
 }
 
 export type RefreshResult =
-  | { kind: "fresh"; session: Session }
-  | { kind: "refreshed"; session: Session }
+  | { kind: "fresh"; session: StoredSession }
+  | { kind: "refreshed"; session: StoredSession }
   | { kind: "expired" };
 
 /**
- * Keep the access token fresh. Refresh tokens rotate, so a refreshed
- * session must be written back to the cookie by the caller.
+ * Keep the access token fresh. Refresh tokens rotate, so the caller must
+ * write a refreshed session back with sealSession (same id, new tokens).
  */
 export async function ensureFreshSession(
-  session: Session,
+  session: StoredSession,
   config: AuthConfig,
   /** The person's IP (cf-connecting-ip), passed on for stem's rate limits. */
   clientIp?: string | null,

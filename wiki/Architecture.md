@@ -60,7 +60,8 @@ The Next.js App Router uses a tenant segment at `/:slug`.
 
 - The root layout owns public privacy controls and optional telemetry.
 - `/auth/*` route handlers run the OIDC code flow with stem, keep the encrypted
-  session cookie, hand the browser its access token, and sign out. The proxy
+  session (cookie plus a `SESSIONS` Durable Object), hand the browser its access
+  token, and sign out. The proxy
   refreshes the access token before pages render.
 - The tenant sign-in and sign-up pages hand off to stem inside the current slug.
 - The join route verifies a signed-in user without requiring membership,
@@ -157,7 +158,7 @@ pending migrations before the new code goes live. See [Data Model](https://githu
 
 ## Security boundaries
 
-- **Identity boundary:** stem access token (EdDSA JWT) and its `orgs` claim.
+- **Identity boundary:** stem access token (EdDSA or ML-DSA-65 JWT) and its `orgs` claim.
 - **Tenant boundary:** a stem organization maps to exactly one database tenant; all reads and mutations scope by it.
 - **Authorization boundary:** role hierarchy plus resource ownership checks.
 - **Automation boundary:** Cloudflare bot score for mutations, cron triggers for scheduled jobs, and `CRON_SECRET` for manual internal runs.
