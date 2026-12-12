@@ -4,12 +4,15 @@ type ServiceBinding = {
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
 };
 
-let binding: Promise<ServiceBinding | null> | null = null;
+// The settled binding (or null), never a pending promise: on Workers a
+// promise belongs to the request that created it.
+let binding: ServiceBinding | null | undefined;
 
-function loadBinding(): Promise<ServiceBinding | null> {
+async function loadBinding(): Promise<ServiceBinding | null> {
+  if (binding !== undefined) return binding;
   // `cloudflare:workers` only exists in workerd (the vinext build). Under
   // `next dev` the import fails and requests use API_ORIGIN instead.
-  binding ??= import("cloudflare:workers").then(
+  binding = await import("cloudflare:workers").then(
     ({ env }) => (env as { API?: ServiceBinding }).API ?? null,
     () => null,
   );

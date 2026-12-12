@@ -5,7 +5,9 @@
  */
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-const keyCache = new Map<string, Promise<CryptoKey>>();
+// Derived keys, cached once derived. A pending derivation is never shared:
+// on Workers it belongs to the request that started it.
+const keyCache = new Map<string, CryptoKey>();
 
 function base64url(bytes: Uint8Array): string {
   let binary = "";
@@ -20,28 +22,30 @@ function fromBase64url(value: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
 
-function sealKey(secret: string, purpose: string): Promise<CryptoKey> {
+async function sealKey(secret: string, purpose: string): Promise<CryptoKey> {
   const cacheKey = `${purpose}\u0000${secret}`;
-  let key = keyCache.get(cacheKey);
-  if (!key) {
-    key = crypto.subtle
-      .importKey("raw", encoder.encode(secret), "HKDF", false, ["deriveKey"])
-      .then((material) =>
-        crypto.subtle.deriveKey(
-          {
-            name: "HKDF",
-            hash: "SHA-256",
-            salt: encoder.encode("va-dispatch-cookie"),
-            info: encoder.encode(purpose),
-          },
-          material,
-          { name: "AES-GCM", length: 256 },
-          false,
-          ["encrypt", "decrypt"],
-        ),
-      );
-    keyCache.set(cacheKey, key);
-  }
+  const cached = keyCache.get(cacheKey);
+  if (cached) return cached;
+  const material = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    "HKDF",
+    false,
+    ["deriveKey"],
+  );
+  const key = await crypto.subtle.deriveKey(
+    {
+      name: "HKDF",
+      hash: "SHA-256",
+      salt: encoder.encode("va-dispatch-cookie"),
+      info: encoder.encode(purpose),
+    },
+    material,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
+  keyCache.set(cacheKey, key);
   return key;
 }
 
