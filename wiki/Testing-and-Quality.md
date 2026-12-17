@@ -144,9 +144,9 @@ Dependabot updates GitHub Actions (grouping `github/codeql-action/*` so init and
 
 ## Toolchain notes
 
-- Node engine: 24+, with `.nvmrc` at 26.7.0.
-- pnpm: 11.21.0.
-- Next.js: 16.3.6.
+- Node engine: 26+, with `.nvmrc` at 26.13.1.
+- pnpm: 12.23.0.
+- Next.js: 16.4.6.
 - API build/typecheck explicitly uses the `typescript7` alias.
 - Root also carries a TypeScript 6 alias for tool compatibility.
 - Vitest and Drizzle are pinned release-candidate versions in the current lockfile.

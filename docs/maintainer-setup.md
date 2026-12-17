@@ -44,10 +44,10 @@ enabled: it audits the complete lockfile, rejects high-severity vulnerable
 dependency additions, and analyzes JavaScript and TypeScript with CodeQL's
 extended security query suite.
 
-The repository currently uses pnpm 11. GitHub's documented Dependabot package
+The repository currently uses pnpm 12. GitHub's documented Dependabot package
 update support currently ends at pnpm 10, so `.github/dependabot.yml` updates
 GitHub Actions only. Keep the scheduled `pnpm security:audit` job enabled and add
-pnpm package updates to Dependabot when GitHub documents pnpm 11 support.
+pnpm package updates to Dependabot when GitHub documents pnpm 12 support.
 
 ## Bot protection
 

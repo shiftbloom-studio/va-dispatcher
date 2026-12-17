@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - Node.js 26 or newer; `.nvmrc` pins the version CI uses.
-- pnpm 11.21.0, as declared by `packageManager`.
+- pnpm 12.23.0, as declared by `packageManager`.
 - A registered stem client only when testing real sign-in on a public Preview host.
 - Chromium installed through Playwright when running browser tests.
 

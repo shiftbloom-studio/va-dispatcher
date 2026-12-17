@@ -25,7 +25,7 @@ apps/web   - Next.js frontend (path tenancy at /vsas)
 ## Prerequisites
 
 - Node.js 26+
-- pnpm 11.21+
+- pnpm 12.23+ (pinned by `packageManager`)
 - A stem OIDC client for sign-in (optional locally: `AUTH_DEV_BYPASS=true`)
 - A Cloudflare account for deployment; local development needs none
 

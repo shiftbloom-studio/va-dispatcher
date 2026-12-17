@@ -70,8 +70,8 @@ Important implementation entry points:
 
 ## Toolchain and commands
 
-- Node.js: `>=24`; `.nvmrc` pins the preferred local version.
-- Package manager: pnpm `11.21.0` via the root `packageManager` field.
+- Node.js: `>=26`; `.nvmrc` pins the version CI uses.
+- Package manager: pnpm `12.23.0` via the root `packageManager` field.
 - API: Hono, TypeScript, Drizzle ORM on Cloudflare D1, R2, jose (stem OIDC tokens), Zod, Vitest.
 - Web: Next.js 16 App Router, React 19, TanStack Query, stem OIDC sign-in, Zod, Vitest,
   Playwright. Production builds use vinext (`vite build`); `next dev` stays the
