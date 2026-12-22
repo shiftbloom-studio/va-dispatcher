@@ -81,6 +81,20 @@ describe("dispatcher operations board", () => {
               boardLane: "accepted",
             },
           ],
+          airports: [
+            {
+              icao: "EKCH",
+              latitude: 55.618,
+              longitude: 12.656,
+              place: "Copenhagen",
+            },
+            {
+              icao: "ENGM",
+              latitude: 60.194,
+              longitude: 11.1,
+              place: "Oslo",
+            },
+          ],
           metrics,
           boardWindow: {
             generatedAt: "2026-08-12T12:00:00.000Z",
@@ -173,5 +187,38 @@ describe("dispatcher operations board", () => {
     expect(
       screen.getByRole("link", { name: "flight management" }),
     ).toHaveAttribute("href", "/vsas/dispatch?view=flights");
+  });
+
+  it("draws reported aircraft and drops them when positions stop loading", async () => {
+    const { container, unmount } = render(
+      <TestQueryProvider>
+        <OperationsBoard slug="vsas" />
+      </TestQueryProvider>,
+    );
+    await screen.findByRole("img", {
+      name: /Map with 1 route and 1 reported aircraft/,
+    });
+    expect(container.querySelectorAll("[data-aircraft=online]")).toHaveLength(
+      1,
+    );
+    unmount();
+
+    const answer = apiMock.getMockImplementation()!;
+    apiMock.mockImplementation((path: string) =>
+      path === "/dispatch/telemetry"
+        ? Promise.reject(new Error("offline"))
+        : answer(path),
+    );
+    render(
+      <TestQueryProvider>
+        <OperationsBoard slug="vsas" />
+      </TestQueryProvider>,
+    );
+    await screen.findByRole("img", {
+      name: /Map with 1 route and 0 reported aircraft/,
+    });
+    expect(
+      await screen.findByText(/Live positions could not be loaded/),
+    ).toBeVisible();
   });
 });

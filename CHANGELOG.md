@@ -7,6 +7,7 @@ All notable changes to this project are listed here.
 ### Added
 
 - Pilots have a logbook with block time, distance, airports and a map of the routes they flew.
+- Dispatchers see the flights of the day on a map on the operations board, with aircraft where a simulator reports them.
 
 ## 0.3.0 - 2026-12-17
 

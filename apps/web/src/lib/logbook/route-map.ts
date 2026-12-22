@@ -7,15 +7,17 @@ import { LAND_LINES } from "@/lib/logbook/land";
  * true, so range rings are circles. It also has no edge at the date line.
  */
 
-type Position = { latitude: number; longitude: number };
-type Point = [x: number, y: number];
-type Projection = (longitude: number, latitude: number) => Point;
+export type Position = { latitude: number; longitude: number };
+export type Point = [x: number, y: number];
+export type Projection = (longitude: number, latitude: number) => Point;
 
 const EARTH_RADIUS_NM = 3440.065;
 const RAD = Math.PI / 180;
 const ARC_STEPS = 48;
 const MIN_SPAN_NM = 700;
 const RING_STEPS = [100, 250, 500, 1_000, 2_000, 5_000];
+
+export type Label = { x: number; y: number; anchor: "start" | "end" };
 
 export type RouteMap = {
   land: string;
@@ -27,7 +29,7 @@ export type RouteMap = {
     icao: string;
     at: Point;
     title: string;
-    label: { x: number; y: number; anchor: "start" | "end" } | null;
+    label: Label | null;
   }[];
   centerAirport: { icao: string; place: string | null };
   ringStepNm: number;
@@ -120,7 +122,7 @@ export function buildRouteMap(
     at: view.toScreen(project(airport.longitude, airport.latitude)),
   }));
   const labels = placeLabels(
-    spots.map((spot) => spot.at),
+    spots.map((spot) => ({ at: spot.at, width: 36, gap: 8 })),
     width,
     height,
   );
@@ -172,7 +174,7 @@ function joinDirections(routes: Logbook["routes"]) {
   return [...joined.values()];
 }
 
-function fitView(points: Point[], width: number, height: number) {
+export function fitView(points: Point[], width: number, height: number) {
   let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const [x, y] of points) {
     left = Math.min(left, x);
@@ -216,7 +218,7 @@ function readLand(): Point[][] {
 }
 
 /** One path for an even-odd fill. */
-function landPath(
+export function landPath(
   center: Position,
   project: Projection,
   toScreen: (point: Point) => Point,
@@ -260,11 +262,15 @@ function contains(ring: Point[], [x, y]: Point): boolean {
   return inside;
 }
 
-/** Busiest airports first; a label that would cover another one is left out. */
-function placeLabels(spots: Point[], width: number, height: number) {
-  const [w, h, gap] = [36, 14, 8];
-  const boxes: [left: number, top: number][] = [];
-  return spots.map(([x, y]) => {
+/** Most important spots first; a label that would cover another one is left out. */
+export function placeLabels(
+  spots: { at: Point; width: number; gap: number }[],
+  width: number,
+  height: number,
+): (Label | null)[] {
+  const h = 14;
+  const boxes: [left: number, top: number, width: number][] = [];
+  return spots.map(({ at: [x, y], width: w, gap }) => {
     for (const [left, baseline, anchor] of [
       [x + gap, y + 4, "start"],
       [x - gap - w, y + 4, "end"],
@@ -278,11 +284,13 @@ function placeLabels(spots: Point[], width: number, height: number) {
         top >= 0 &&
         top + h <= height &&
         boxes.every(
-          ([otherLeft, otherTop]) =>
-            Math.abs(otherLeft - left) >= w || Math.abs(otherTop - top) >= h,
+          ([otherLeft, otherTop, otherWidth]) =>
+            left >= otherLeft + otherWidth ||
+            otherLeft >= left + w ||
+            Math.abs(otherTop - top) >= h,
         ) &&
         spots.every(
-          ([sx, sy]) =>
+          ({ at: [sx, sy] }) =>
             (sx === x && sy === y) ||
             sx < left - 3 ||
             sx > left + w + 3 ||
@@ -290,7 +298,7 @@ function placeLabels(spots: Point[], width: number, height: number) {
             sy > top + h + 3,
         );
       if (free) {
-        boxes.push([left, top]);
+        boxes.push([left, top, w]);
         return {
           x: anchor === "end" ? left + w : left,
           y: baseline,
@@ -302,6 +310,6 @@ function placeLabels(spots: Point[], width: number, height: number) {
   });
 }
 
-function pair([x, y]: Point): string {
+export function pair([x, y]: Point): string {
   return `${x.toFixed(1)} ${y.toFixed(1)}`;
 }

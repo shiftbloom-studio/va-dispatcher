@@ -107,6 +107,12 @@ month completed operations. Accepted/briefed rows use a 24-hour overdue through
 seven-day upcoming window; active rows remain visible regardless of ETD. It
 refreshes every 10 seconds while visible.
 
+A map shows the flights of the current UTC day and every flight still active or
+overdue, next to a list of the same flights. Lines join the two airports the
+short way; they are not the filed route. An aircraft appears only where its
+simulator reported it. A late signal and a lost one look different from a
+current report, and nothing is drawn while positions cannot be loaded.
+
 Pilot-presence metrics show trusted online, airborne, and stale simulator
 receipts. Flight telemetry and OOOI cards provide operational awareness.
 

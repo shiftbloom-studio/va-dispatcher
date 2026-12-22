@@ -21,6 +21,7 @@ import {
   SimulatorTelemetrySkeleton,
 } from "@/components/operations-board-skeleton";
 import { FlightPlanningDialog } from "@/components/flight-planning-workspace";
+import { OperationsMap } from "@/components/operations-map";
 import { StatusBadge } from "@/components/ui/badge";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { apiErrorMessage } from "@/lib/api/http";
@@ -216,6 +217,8 @@ export function OperationsBoard({ slug }: { slug: string }) {
     );
   }
 
+  // Kept data would still say "online" while no new report can arrive.
+  const positionsUnavailable = telemetry.isError || telemetry.isPaused;
   const memberMap = new Map(
     members.data.items.map((member) => [member.id, member]),
   );
@@ -227,6 +230,17 @@ export function OperationsBoard({ slug }: { slug: string }) {
         pilotPresence={telemetry.data?.summary ?? null}
         pilotPresencePending={telemetry.isPending}
         pilotPresenceError={telemetry.isError}
+      />
+
+      <OperationsMap
+        slug={slug}
+        flights={board.data.flights}
+        airports={board.data.airports}
+        positions={
+          positionsUnavailable ? null : (telemetry.data?.items ?? null)
+        }
+        positionsUnavailable={positionsUnavailable}
+        generatedAt={board.data.boardWindow.generatedAt}
       />
 
       <div className="mb-4 mt-7 flex flex-wrap items-end justify-between gap-3">

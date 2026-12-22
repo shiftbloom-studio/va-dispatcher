@@ -251,6 +251,8 @@ only the currently assigned pilot can launch that revision in SimBrief.
 
 The board includes accepted/briefed flights from 24 hours overdue through seven
 days ahead, all active flights, and completed flights in the current UTC month.
+`airports` holds the positions of the airports on these flights; a code missing
+from the bundled OurAirports list is left out.
 
 ### Audit and privacy administration
 

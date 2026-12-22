@@ -26,6 +26,16 @@ export function findAirport(icao: string): Airport | null {
   };
 }
 
+/** Known airports of these flights, each once. Unknown codes are left out. */
+export function airportsOfFlights(
+  flights: { depIcao: string; arrIcao: string }[],
+): Airport[] {
+  const codes = new Set(
+    flights.flatMap((flight) => [flight.depIcao, flight.arrIcao]),
+  );
+  return [...codes].flatMap((icao) => findAirport(icao) ?? []);
+}
+
 /** Great-circle distance in nautical miles. */
 export function distanceNm(from: Airport, to: Airport): number {
   const rad = Math.PI / 180;

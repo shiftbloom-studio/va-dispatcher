@@ -140,6 +140,10 @@ describe("dispatch board route", () => {
           inAt: null,
         },
       ],
+      airports: [
+        expect.objectContaining({ icao: "EKCH", place: "Copenhagen" }),
+        expect.objectContaining({ icao: "ENGM", place: "Oslo" }),
+      ],
       metrics,
       boardWindow: {
         generatedAt: "2026-08-12T12:00:00.000Z",
