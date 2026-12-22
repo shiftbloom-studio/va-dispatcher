@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BookOpen,
   ClipboardList,
   LayoutDashboard,
   MessageSquareText,
@@ -24,6 +25,7 @@ import type { TenantConfig } from "@/lib/tenant";
 
 const pilotLinks = [
   { href: "/portal", label: "Flight portal", icon: LayoutDashboard },
+  { href: "/portal/logbook", label: "Logbook", icon: BookOpen },
 ];
 
 const dispatcherLinks = [
@@ -253,6 +255,9 @@ function linkIsActive(
       pathname === `/${slug}/dispatch` &&
       (linkView ? currentView === linkView : !currentView)
     );
+  }
+  if (cleanHref === "/portal" && pathname === `/${slug}/portal/logbook`) {
+    return false;
   }
   return (
     pathname === `/${slug}${cleanHref}` ||

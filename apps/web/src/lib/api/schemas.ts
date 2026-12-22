@@ -257,6 +257,69 @@ export const flightPageSchema = z.object({
   items: z.array(flightSchema),
   nextCursor: z.string().nullable(),
 });
+
+export const logbookSchema = z.object({
+  filters: z.object({
+    aircraftTypes: z.array(z.string()),
+    airports: z.array(z.string()),
+    months: z.array(z.string()),
+  }),
+  totals: z.object({
+    flights: z.number().int(),
+    timedFlights: z.number().int(),
+    blockMinutes: z.number().int(),
+    distanceNm: z.number().int(),
+    airports: z.number().int(),
+  }),
+  aircraft: z.array(
+    z.object({
+      type: z.string(),
+      flights: z.number().int(),
+      blockMinutes: z.number().int(),
+    }),
+  ),
+  routes: z.array(
+    z.object({
+      depIcao: z.string(),
+      arrIcao: z.string(),
+      flights: z.number().int(),
+      blockMinutes: z.number().int(),
+      distanceNm: z.number().int().nullable(),
+    }),
+  ),
+  airports: z.array(
+    z.object({
+      icao: z.string(),
+      movements: z.number().int(),
+      latitude: z.number().nullable(),
+      longitude: z.number().nullable(),
+      place: z.string().nullable(),
+    }),
+  ),
+});
+export type Logbook = z.infer<typeof logbookSchema>;
+
+export const logbookFlightPageSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      flightNumber: z.string(),
+      depIcao: z.string(),
+      arrIcao: z.string(),
+      etd: z.string(),
+      aircraftType: z.string().nullable(),
+      outAt: z.string().nullable(),
+      inAt: z.string().nullable(),
+      blockMinutes: z.number().int().nullable(),
+      distanceNm: z.number().int().nullable(),
+    }),
+  ),
+  nextCursor: z.string().nullable(),
+});
+export type LogbookFlight = z.infer<
+  typeof logbookFlightPageSchema
+>["items"][number];
+
 export const bulkFlightResponseSchema = z.object({
   flights: z.array(flightSchema),
   fulfillment: z.object({

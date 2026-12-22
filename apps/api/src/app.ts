@@ -11,6 +11,7 @@ import { tenantRoutes } from "./routes/tenant.js";
 import { membersRoutes } from "./routes/members.js";
 import { scheduleRequestRoutes } from "./routes/schedule-requests.js";
 import { flightRoutes } from "./routes/flights.js";
+import { logbookRoutes } from "./routes/logbook.js";
 import { dispatchRoutes } from "./routes/dispatch.js";
 import { acarsRoutes } from "./routes/acars.js";
 import { internalRoutes } from "./routes/internal.js";
@@ -104,6 +105,7 @@ export function createApp() {
   v1.route("/", privacyRoutes);
   v1.route("/", scheduleRequestRoutes);
   v1.route("/", flightRoutes);
+  v1.route("/", logbookRoutes);
   v1.route("/", dispatchRoutes);
   v1.route("/", acarsRoutes);
   v1.route("/", simbriefRoutes);

@@ -107,6 +107,22 @@ const flightPaginationParameters = [
   paginationParameters[1],
 ];
 
+const logbookFilterParameters = [
+  queryParameter("aircraft", "Aircraft type.", {
+    type: "string",
+    maxLength: 20,
+  }),
+  queryParameter("airport", "Departure or arrival ICAO code.", {
+    type: "string",
+    minLength: 4,
+    maxLength: 4,
+  }),
+  queryParameter("month", "UTC month of the scheduled departure.", {
+    type: "string",
+    example: "2026-09",
+  }),
+];
+
 const authenticatedErrors = {
   "400": responseRef("BadRequest"),
   "401": responseRef("Unauthorized"),
@@ -1987,6 +2003,123 @@ const schemas = {
       nextCursor: { type: "string", nullable: true },
     },
   },
+  LogbookResponse: {
+    type: "object",
+    required: ["filters", "totals", "aircraft", "routes", "airports"],
+    properties: {
+      filters: {
+        type: "object",
+        description:
+          "Every value the pilot can filter by, independent of the filters in this request.",
+        required: ["aircraftTypes", "airports", "months"],
+        properties: {
+          aircraftTypes: { type: "array", items: { type: "string" } },
+          airports: { type: "array", items: { type: "string" } },
+          months: {
+            type: "array",
+            items: { type: "string", example: "2026-09" },
+          },
+        },
+      },
+      totals: {
+        type: "object",
+        required: [
+          "flights",
+          "timedFlights",
+          "blockMinutes",
+          "distanceNm",
+          "airports",
+        ],
+        properties: {
+          flights: { type: "integer", minimum: 0 },
+          timedFlights: {
+            type: "integer",
+            minimum: 0,
+            description:
+              "Flights with both OUT and IN times. Only these add block minutes.",
+          },
+          blockMinutes: { type: "integer", minimum: 0 },
+          distanceNm: {
+            type: "integer",
+            minimum: 0,
+            description:
+              "Great-circle distance of the flights whose two airports have known coordinates.",
+          },
+          airports: { type: "integer", minimum: 0 },
+        },
+      },
+      aircraft: {
+        type: "array",
+        description: "Most flown type first.",
+        items: {
+          type: "object",
+          required: ["type", "flights", "blockMinutes"],
+          properties: {
+            type: { type: "string" },
+            flights: { type: "integer", minimum: 1 },
+            blockMinutes: { type: "integer", minimum: 0 },
+          },
+        },
+      },
+      routes: {
+        type: "array",
+        description: "Most flown route first. Each direction is its own route.",
+        items: {
+          type: "object",
+          required: ["depIcao", "arrIcao", "flights", "blockMinutes"],
+          properties: {
+            depIcao: { type: "string" },
+            arrIcao: { type: "string" },
+            flights: { type: "integer", minimum: 1 },
+            blockMinutes: { type: "integer", minimum: 0 },
+            distanceNm: { type: "integer", minimum: 0, nullable: true },
+          },
+        },
+      },
+      airports: {
+        type: "array",
+        description:
+          "Airports on these routes, most used first. Coordinates and place are null for a code the bundled OurAirports list does not know.",
+        items: {
+          type: "object",
+          required: ["icao", "movements"],
+          properties: {
+            icao: { type: "string" },
+            movements: { type: "integer", minimum: 1 },
+            latitude: { type: "number", nullable: true },
+            longitude: { type: "number", nullable: true },
+            place: schemaRef("NullableString"),
+          },
+        },
+      },
+    },
+  },
+  LogbookFlightListResponse: {
+    type: "object",
+    required: ["items", "nextCursor"],
+    properties: {
+      items: {
+        type: "array",
+        items: {
+          type: "object",
+          required: ["id", "flightNumber", "depIcao", "arrIcao", "etd"],
+          properties: {
+            id: schemaRef("Uuid"),
+            flightNumber: { type: "string" },
+            depIcao: { type: "string" },
+            arrIcao: { type: "string" },
+            etd: schemaRef("DateTime"),
+            aircraftType: schemaRef("NullableString"),
+            outAt: schemaRef("NullableDateTime"),
+            inAt: schemaRef("NullableDateTime"),
+            blockMinutes: { type: "integer", minimum: 0, nullable: true },
+            distanceNm: { type: "integer", minimum: 0, nullable: true },
+          },
+        },
+      },
+      nextCursor: { type: "string", nullable: true },
+    },
+  },
   BulkFlightsResponse: {
     type: "object",
     required: ["flights", "fulfillment"],
@@ -3296,6 +3429,37 @@ export const openApiDocument = {
           "200": jsonResponse(
             "A page of flights.",
             schemaRef("FlightListResponse"),
+          ),
+          ...authenticatedErrors,
+        },
+      },
+    },
+    "/logbook": {
+      get: {
+        tags: ["Flights"],
+        operationId: "getLogbook",
+        summary: "Get your own logbook totals",
+        description:
+          "Totals, routes and airports of the caller's own completed flights in the current tenant. Every role sees only their own logbook.",
+        parameters: logbookFilterParameters,
+        responses: {
+          "200": jsonResponse("Logbook totals.", schemaRef("LogbookResponse")),
+          ...authenticatedErrors,
+        },
+      },
+    },
+    "/logbook/flights": {
+      get: {
+        tags: ["Flights"],
+        operationId: "listLogbookFlights",
+        summary: "List your own completed flights",
+        description:
+          "The caller's own completed flights in the current tenant, newest scheduled departure first. Takes the same filters as the totals.",
+        parameters: [...flightPaginationParameters, ...logbookFilterParameters],
+        responses: {
+          "200": jsonResponse(
+            "A page of logbook flights.",
+            schemaRef("LogbookFlightListResponse"),
           ),
           ...authenticatedErrors,
         },

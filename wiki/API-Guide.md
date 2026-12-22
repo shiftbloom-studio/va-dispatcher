@@ -190,6 +190,8 @@ current schedule-request version.
 | `POST`  | `/flights`                         | Dispatcher                            | Create a validated draft or offered flight                  |
 | `POST`  | `/flights/bulk`                    | Dispatcher                            | Idempotently append a request-linked offered batch          |
 | `GET`   | `/flights`                         | Authenticated                         | Assigned flights for pilots; tenant flights for dispatch    |
+| `GET`   | `/logbook`                         | Authenticated                         | Totals, routes and airports of the caller's own flights     |
+| `GET`   | `/logbook/flights`                 | Authenticated                         | The caller's own completed flights                          |
 | `GET`   | `/flights/{id}`                    | Assigned pilot or dispatcher          | Flight, release revisions, and operational events           |
 | `PATCH` | `/flights/{id}`                    | Dispatcher                            | Versioned non-terminal edit with material-change safeguards |
 | `POST`  | `/flights/{id}/offer`              | Dispatcher                            | Draft to offered                                            |

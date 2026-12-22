@@ -80,6 +80,22 @@ provider callback, and view the OFP. Active flights have a dedicated dashboard
 group. Cancellation and operational completion after activation are dispatcher
 actions.
 
+### 5. Read the logbook
+
+`/vsas/portal/logbook` lists the pilot's own completed flights with total block
+time, great-circle distance, airports, and a map of the routes flown. Filters for
+aircraft, airport, and month apply to the totals, the map, and the list alike.
+
+- Block time runs from OUT to IN. A flight without both times is listed but adds
+  no hours.
+- Months follow the scheduled departure in UTC.
+- Airport positions come from a bundled OurAirports list and the land outline
+  from Natural Earth, both public domain. The map contacts no outside service. A
+  code the list does not know stays in the totals and is named under the map.
+
+`apps/api/scripts/build-airports.mjs` and `apps/web/scripts/build-land.mjs`
+rebuild the two bundled files.
+
 ## Dispatcher workflow
 
 The dispatcher suite has four work areas.
