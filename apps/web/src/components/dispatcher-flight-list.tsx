@@ -11,10 +11,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { apiErrorMessage } from "@/lib/api/http";
+import { fetchAllMembers } from "@/lib/api/members";
 import {
   flightPageSchema,
   flightStatusSchema,
-  membersSchema,
   type FlightStatus,
 } from "@/lib/api/schemas";
 import { useApi } from "@/lib/api/use-api";
@@ -50,7 +50,7 @@ export function DispatcherFlightList({ slug }: { slug: string }) {
   });
   const members = useQuery({
     queryKey: [slug, "members"],
-    queryFn: () => api("/members", { schema: membersSchema }),
+    queryFn: () => fetchAllMembers(api),
     staleTime: Number.POSITIVE_INFINITY,
   });
 

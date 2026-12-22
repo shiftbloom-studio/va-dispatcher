@@ -9,8 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { apiErrorMessage } from "@/lib/api/http";
+import { fetchAllMembers } from "@/lib/api/members";
 import {
-  membersSchema,
   scheduleRequestPageSchema,
   scheduleRequestResponseSchema,
   scheduleRequestStatusSchema,
@@ -50,7 +50,7 @@ export function RequestQueue({ slug }: { slug: string }) {
   });
   const members = useQuery({
     queryKey: [slug, "members"],
-    queryFn: () => api("/members", { schema: membersSchema }),
+    queryFn: () => fetchAllMembers(api),
     staleTime: Number.POSITIVE_INFINITY,
   });
   const review = useMutation({

@@ -13,7 +13,7 @@ import {
   normalizeE2eIdentity,
 } from "@/lib/e2e-fixture";
 
-type ApiCaller = <TSchema extends z.ZodType>(
+export type ApiCaller = <TSchema extends z.ZodType>(
   path: string,
   options: Omit<Parameters<typeof requestJson<TSchema>>[1], "token">,
 ) => Promise<z.output<TSchema>>;
