@@ -17,6 +17,7 @@ application on 18 August 2026. Re-verify it whenever behavior changes.
 | SimBrief/Navigraph  | Dispatcher preparation, pilot-owned generation, callback recovery, OFP visibility, account linking                 |
 | Operations          | Trusted board window, overdue/active handling, live pilot presence, active pilot dashboard group                   |
 | MSFS telemetry      | Revocable pilot devices, current/track data, live phase, automatic and manual OOOI provenance                      |
+| Pilot logbook       | Own completed flights, block time, distance, airports, and route map from bundled public-domain data               |
 | ACARS               | Dispatcher-only Hoppie send/poll, stored conversations, bounded inbound deduplication, explicit uncertain outcomes |
 | Administration      | Native invitations, application decisions, role/stem sync, removal, member-access policy, safe reassignment, audit |
 | Privacy lifecycle   | Approved retention policies, dry runs, resumable execution, subject workflows, holds, provider tasks               |

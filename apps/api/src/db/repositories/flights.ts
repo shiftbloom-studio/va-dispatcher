@@ -453,6 +453,53 @@ export async function countNonCancelledScheduleRequestFlights(
   return row?.count ?? 0;
 }
 
+/** Aircraft types are typed by hand, so "a320 " and "A320" are one type. */
+const normalizedAircraftType = sql<
+  string | null
+>`nullif(upper(trim(${flights.aircraftType})), '')`;
+
+export type CompletedFlightGroup = {
+  depIcao: string;
+  arrIcao: string;
+  aircraftType: string | null;
+  /** UTC month of the scheduled departure, YYYY-MM. */
+  month: string;
+  flights: number;
+  timedFlights: number;
+  blockMinutes: number;
+};
+
+/**
+ * One pilot's completed flights, counted per route, aircraft type and month.
+ * A flight adds block time only when both its OUT and IN times are recorded.
+ */
+export async function groupCompletedFlights(input: {
+  tenantId: string;
+  pilotMembershipId: string;
+}): Promise<CompletedFlightGroup[]> {
+  const month = sql<string>`strftime('%Y-%m', ${flights.etd} / 1000, 'unixepoch')`;
+  const timed = sql`${flights.inAt} > ${flights.outAt}`;
+  return getDb()
+    .select({
+      depIcao: flights.depIcao,
+      arrIcao: flights.arrIcao,
+      aircraftType: normalizedAircraftType,
+      month,
+      flights: sql<number>`count(*)`,
+      timedFlights: sql<number>`count(case when ${timed} then 1 end)`,
+      blockMinutes: sql<number>`coalesce(sum(case when ${timed} then cast(round((${flights.inAt} - ${flights.outAt}) / 60000.0) as integer) end), 0)`,
+    })
+    .from(flights)
+    .where(
+      and(
+        eq(flights.tenantId, input.tenantId),
+        eq(flights.pilotMembershipId, input.pilotMembershipId),
+        eq(flights.status, "completed"),
+      ),
+    )
+    .groupBy(flights.depIcao, flights.arrIcao, normalizedAircraftType, month);
+}
+
 export async function listFlights(input: {
   tenantId: string;
   pilotMembershipId?: string;
@@ -460,6 +507,9 @@ export async function listFlights(input: {
   fromEtd?: Date;
   toEtd?: Date;
   scheduleRequestId?: string;
+  /** Departure or arrival airport. */
+  airport?: string;
+  aircraftType?: string;
   cursor?: FlightCursorPayload;
   limit: number;
 }): Promise<PageResult<Flight>> {
@@ -484,6 +534,17 @@ export async function listFlights(input: {
   }
   if (input.toEtd) {
     conditions.push(lte(flights.etd, input.toEtd));
+  }
+  if (input.airport) {
+    conditions.push(
+      or(
+        eq(flights.depIcao, input.airport),
+        eq(flights.arrIcao, input.airport),
+      )!,
+    );
+  }
+  if (input.aircraftType) {
+    conditions.push(eq(normalizedAircraftType, input.aircraftType));
   }
   if (input.cursor) {
     const cursorEtd = new Date(input.cursor.etd);
