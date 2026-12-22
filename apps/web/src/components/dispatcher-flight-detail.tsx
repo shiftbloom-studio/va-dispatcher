@@ -38,10 +38,10 @@ import {
 } from "@/components/ui/fields";
 import { ErrorState, LoadingState } from "@/components/ui/states";
 import { ApiError, apiErrorMessage } from "@/lib/api/http";
+import { fetchAllMembers } from "@/lib/api/members";
 import {
   flightDetailResponseSchema,
   flightResponseSchema,
-  membersSchema,
   type Flight,
   type Member,
 } from "@/lib/api/schemas";
@@ -75,7 +75,7 @@ export function DispatcherFlightDetail({
   });
   const members = useQuery({
     queryKey: [slug, "members"],
-    queryFn: () => api("/members", { schema: membersSchema }),
+    queryFn: () => fetchAllMembers(api),
     staleTime: Number.POSITIVE_INFINITY,
   });
 

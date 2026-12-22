@@ -24,10 +24,10 @@ import { FlightPlanningDialog } from "@/components/flight-planning-workspace";
 import { StatusBadge } from "@/components/ui/badge";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { apiErrorMessage } from "@/lib/api/http";
+import { fetchAllMembers } from "@/lib/api/members";
 import {
   dispatchBoardSchema,
   dispatchTelemetrySchema,
-  membersSchema,
   type BoardFlight,
   type Member,
 } from "@/lib/api/schemas";
@@ -194,7 +194,7 @@ export function OperationsBoard({ slug }: { slug: string }) {
   });
   const members = useQuery({
     queryKey: [slug, "members"],
-    queryFn: () => api("/members", { schema: membersSchema }),
+    queryFn: () => fetchAllMembers(api),
     staleTime: 60_000,
   });
   const telemetry = useQuery({

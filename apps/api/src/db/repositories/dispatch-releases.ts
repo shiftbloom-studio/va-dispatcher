@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "../client.js";
-import { guard, json, ms, runAtomic } from "../atomic.js";
+import { chunk, guard, json, ms, runAtomic } from "../atomic.js";
 import {
   dispatchReleases,
   flights,
@@ -195,26 +195,30 @@ export async function listDispatchReleaseRevisions(
     .orderBy(desc(dispatchReleases.revision));
 }
 
+/** Leaves room for the tenant ID below D1's 100 bound parameters. */
+const FLIGHT_IDS_PER_QUERY = 90;
+
 export async function findLatestDispatchReleases(
   tenantId: string,
   flightIds: string[],
 ): Promise<Map<string, DispatchRelease>> {
   if (flightIds.length === 0) return new Map();
   const db = getDb();
-  const rows = await db
-    .select()
-    .from(dispatchReleases)
-    .where(
-      and(
-        eq(dispatchReleases.tenantId, tenantId),
-        inArray(dispatchReleases.flightId, flightIds),
-      ),
-    )
-    .orderBy(desc(dispatchReleases.revision));
-
   const latest = new Map<string, DispatchRelease>();
-  for (const row of rows) {
-    if (!latest.has(row.flightId)) latest.set(row.flightId, row);
+  for (const ids of chunk(flightIds, FLIGHT_IDS_PER_QUERY)) {
+    const rows = await db
+      .select()
+      .from(dispatchReleases)
+      .where(
+        and(
+          eq(dispatchReleases.tenantId, tenantId),
+          inArray(dispatchReleases.flightId, ids),
+        ),
+      )
+      .orderBy(desc(dispatchReleases.revision));
+    for (const row of rows) {
+      if (!latest.has(row.flightId)) latest.set(row.flightId, row);
+    }
   }
   return latest;
 }

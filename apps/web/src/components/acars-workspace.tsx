@@ -20,11 +20,11 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Input, Label, Select, Textarea } from "@/components/ui/fields";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { apiErrorMessage } from "@/lib/api/http";
+import { fetchAllMembers } from "@/lib/api/members";
 import {
   acarsMessagePageSchema,
   acarsMessageResponseSchema,
   flightPageSchema,
-  membersSchema,
   simulateAcarsResponseSchema,
   tenantDetailSchema,
   type AcarsMessage,
@@ -154,7 +154,7 @@ export function AcarsWorkspace({
   });
   const members = useQuery({
     queryKey: [slug, "dispatch", "acars", "members"],
-    queryFn: () => api("/members", { schema: membersSchema }),
+    queryFn: () => fetchAllMembers(api),
     staleTime: 60_000,
   });
   const tenant = useQuery({

@@ -2,7 +2,14 @@ import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { createTestDatabase, type TestDatabase } from "../../test/d1.js";
-import { flights, memberships, scheduleRequests, tenants } from "../schema.js";
+import {
+  dispatchReleases,
+  flights,
+  memberships,
+  scheduleRequests,
+  tenants,
+} from "../schema.js";
+import { getDispatchBoard } from "../../domain/flights/service.js";
 import {
   createFlight,
   createReplacementFlight,
@@ -198,6 +205,53 @@ describe("flight repository D1 contracts", () => {
       ids.upcoming,
       ids.horizonBoundary,
     ]);
+  });
+
+  it("loads the board with the latest release of every flight past D1's parameter limit", async () => {
+    const boardIds = Array.from(
+      { length: 120 },
+      (_, index) =>
+        `31000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+    );
+    for (const [index, id] of boardIds.entries()) {
+      await database.db.insert(flights).values({
+        id,
+        tenantId,
+        flightNumber: `SK${1000 + index}`,
+        depIcao: "EKCH",
+        arrIcao: "ENGM",
+        etd: at(2 * HOUR + index * MINUTE),
+        eta: at(4 * HOUR + index * MINUTE),
+        status: "accepted",
+      });
+      for (const revision of [1, 2]) {
+        await database.db.insert(dispatchReleases).values({
+          tenantId,
+          flightId: id,
+          revision,
+          operationalRoute: "DCT",
+          cruiseLevel: 360,
+          alternateIcao: "ESSA",
+          fuelUnit: "kg",
+          payloadUnit: "kg",
+          taxiFuel: 200,
+          tripFuel: 3000,
+          contingencyFuel: 150,
+          alternateFuel: 900,
+          finalReserveFuel: 1100,
+          blockFuel: 5350,
+          plannedPayload: 12000,
+        });
+      }
+    }
+
+    const board = await getDispatchBoard(tenantId, now);
+    const revisions = new Map(
+      board.flights.map((item) => [item.flight.id, item.latestReleaseRevision]),
+    );
+    expect(boardIds.map((id) => revisions.get(id))).toEqual(
+      boardIds.map(() => 2),
+    );
   });
 
   it("keeps an old record directly accessible after it leaves the live board", async () => {

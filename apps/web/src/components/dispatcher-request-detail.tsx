@@ -22,9 +22,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { ApiError, apiErrorMessage } from "@/lib/api/http";
+import { fetchAllMembers } from "@/lib/api/members";
 import {
   flightPageSchema,
-  membersSchema,
   scheduleRequestDetailResponseSchema,
   scheduleRequestResponseSchema,
 } from "@/lib/api/schemas";
@@ -61,7 +61,7 @@ export function DispatcherRequestDetail({
   });
   const members = useQuery({
     queryKey: [slug, "members"],
-    queryFn: () => api("/members", { schema: membersSchema }),
+    queryFn: () => fetchAllMembers(api),
     staleTime: Number.POSITIVE_INFINITY,
   });
 
