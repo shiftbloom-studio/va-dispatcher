@@ -2313,9 +2313,30 @@ const schemas = {
   },
   DispatchBoardResponse: {
     type: "object",
-    required: ["flights", "metrics", "boardWindow", "scheduleRequestCounts"],
+    required: [
+      "flights",
+      "airports",
+      "metrics",
+      "boardWindow",
+      "scheduleRequestCounts",
+    ],
     properties: {
       flights: { type: "array", items: schemaRef("DispatchFlight") },
+      airports: {
+        type: "array",
+        description:
+          "Positions of the departure and arrival airports of these flights. A code the bundled OurAirports list does not know is left out.",
+        items: {
+          type: "object",
+          required: ["icao", "latitude", "longitude", "place"],
+          properties: {
+            icao: { type: "string" },
+            latitude: { type: "number", minimum: -90, maximum: 90 },
+            longitude: { type: "number", minimum: -180, maximum: 180 },
+            place: { type: "string" },
+          },
+        },
+      },
       metrics: {
         type: "object",
         required: [

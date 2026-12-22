@@ -473,6 +473,9 @@ export const dispatchTelemetrySchema = z.object({
   }),
   generatedAt: z.string(),
 });
+export type LivePosition = z.infer<
+  typeof dispatchTelemetrySchema
+>["items"][number];
 
 export const memberSchema = z.object({
   id: z.string(),
@@ -621,8 +624,16 @@ export const boardFlightSchema = flightSchema
   });
 export type BoardFlight = z.infer<typeof boardFlightSchema>;
 const metricRatio = z.number().min(0).max(1).nullable();
+export const boardAirportSchema = z.object({
+  icao: z.string(),
+  latitude: z.number(),
+  longitude: z.number(),
+  place: z.string(),
+});
+export type BoardAirport = z.infer<typeof boardAirportSchema>;
 export const dispatchBoardSchema = z.object({
   flights: z.array(boardFlightSchema),
+  airports: z.array(boardAirportSchema).default([]),
   metrics: z.object({
     window: z.object({
       from: z.string(),

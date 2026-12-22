@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { AppVariables } from "../middleware/auth.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
+import { airportsOfFlights } from "../domain/flights/airports.js";
 import { getDispatchBoard } from "../domain/flights/service.js";
 import { countScheduleRequestsByStatus } from "../db/repositories/schedule-requests.js";
 import { listAcarsMessages } from "../db/repositories/acars.js";
@@ -38,6 +39,7 @@ dispatchRoutes.get("/dispatch/board", async (c) => {
       outAt: item.flight.outAt?.toISOString() ?? null,
       inAt: item.flight.inAt?.toISOString() ?? null,
     })),
+    airports: airportsOfFlights(board.flights.map((item) => item.flight)),
     metrics: board.metrics,
     boardWindow: {
       generatedAt: board.window.generatedAt.toISOString(),

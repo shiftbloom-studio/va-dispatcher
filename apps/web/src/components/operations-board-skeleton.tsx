@@ -19,6 +19,12 @@ export function OperationsBoardSkeleton() {
         </div>
       </div>
 
+      <div className="mt-7">
+        <div className="h-6 w-36 bg-slate-300" />
+        <div className="mt-2 h-3 w-80 max-w-[70vw] bg-slate-200" />
+        <div className="mt-4 h-[34rem] border border-slate-200 bg-white lg:h-[31rem]" />
+      </div>
+
       <div className="mb-4 mt-7 flex items-end justify-between gap-3">
         <div>
           <div className="h-6 w-28 bg-slate-300" />

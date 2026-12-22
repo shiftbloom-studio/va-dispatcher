@@ -103,7 +103,8 @@ Accepted and briefed flights more than 24 hours overdue or beyond the seven-day
 horizon leave the live board, but remain available through flight management
 and the tenant-scoped direct detail endpoint. The response exposes the exact
 `boardWindow` and a server-classified `boardLane` for every returned flight so
-lane counts and empty states describe the same query.
+lane counts and empty states describe the same query. `airports` carries the
+bundled OurAirports positions for these flights, which the board map needs.
 
 The dispatcher `GET /dispatch/telemetry` response reports distinct pilot
 presence from each pilot's newest authenticated server receipt. `onlinePilots`
