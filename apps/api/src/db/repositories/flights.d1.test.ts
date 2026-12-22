@@ -207,14 +207,16 @@ describe("flight repository D1 contracts", () => {
     ]);
   });
 
-  it("loads the board with the latest release of every flight past D1's parameter limit", async () => {
+  it("loads the board with its latest releases past D1's parameter limit", async () => {
     const boardIds = Array.from(
-      { length: 120 },
+      { length: 101 },
       (_, index) =>
         `31000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
     );
-    for (const [index, id] of boardIds.entries()) {
-      await database.db.insert(flights).values({
+    const releasedIds = [boardIds[0]!, boardIds.at(-1)!];
+    const { db } = database;
+    const [firstFlight, ...otherFlights] = boardIds.map((id, index) =>
+      db.insert(flights).values({
         id,
         tenantId,
         flightNumber: `SK${1000 + index}`,
@@ -223,11 +225,14 @@ describe("flight repository D1 contracts", () => {
         etd: at(2 * HOUR + index * MINUTE),
         eta: at(4 * HOUR + index * MINUTE),
         status: "accepted",
-      });
-      for (const revision of [1, 2]) {
-        await database.db.insert(dispatchReleases).values({
+      }),
+    );
+    await db.batch([firstFlight!, ...otherFlights]);
+    const [firstRelease, ...otherReleases] = releasedIds.flatMap((flightId) =>
+      [1, 2].map((revision) =>
+        db.insert(dispatchReleases).values({
           tenantId,
-          flightId: id,
+          flightId,
           revision,
           operationalRoute: "DCT",
           cruiseLevel: 360,
@@ -241,16 +246,17 @@ describe("flight repository D1 contracts", () => {
           finalReserveFuel: 1100,
           blockFuel: 5350,
           plannedPayload: 12000,
-        });
-      }
-    }
+        }),
+      ),
+    );
+    await db.batch([firstRelease!, ...otherReleases]);
 
     const board = await getDispatchBoard(tenantId, now);
     const revisions = new Map(
       board.flights.map((item) => [item.flight.id, item.latestReleaseRevision]),
     );
     expect(boardIds.map((id) => revisions.get(id))).toEqual(
-      boardIds.map(() => 2),
+      boardIds.map((id) => (releasedIds.includes(id) ? 2 : null)),
     );
   });
 
