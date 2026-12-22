@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { Component, useMemo, useState, type ReactNode } from "react";
 
 import {
   AircraftSample,
@@ -31,6 +31,32 @@ const Canvas = dynamic(() => import("@/components/operations-map-canvas"), {
     />
   ),
 });
+
+/** Keeps a map that fails to load or draw from taking the board with it. */
+class MapFailure extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? (
+      <p
+        role="alert"
+        className="grid min-h-64 place-items-center px-6 text-center text-sm text-slate-700"
+      >
+        The map could not be drawn. The flight list still works; reload the page
+        to try the map again.
+      </p>
+    ) : (
+      this.props.children
+    );
+  }
+}
 
 const NO_POSITIONS: LivePosition[] = [];
 
@@ -89,11 +115,13 @@ export function OperationsMap({
       {shown.length ? (
         <figure className="mt-4 border border-slate-200 bg-white">
           <div className="grid lg:grid-cols-[minmax(0,1fr)_20rem]">
-            <Canvas
-              shown={shown}
-              airports={airports}
-              highlightedRoute={highlighted}
-            />
+            <MapFailure>
+              <Canvas
+                shown={shown}
+                airports={airports}
+                highlightedRoute={highlighted}
+              />
+            </MapFailure>
             <div className="relative border-t border-slate-200 lg:border-l lg:border-t-0">
               <ul
                 aria-label="Flights on the map"
