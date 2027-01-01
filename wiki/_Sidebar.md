@@ -25,5 +25,5 @@
 
 - [Troubleshooting](https://github.com/shiftbloom-studio/va-dispatcher/wiki/Troubleshooting)
 - [Contributing and Maintenance](https://github.com/shiftbloom-studio/va-dispatcher/wiki/Contributing-and-Maintenance)
-- [Project Status](https://github.com/shiftbloom-studio/va-dispatcher/wiki/Project-Status-and-Limitations)
+- [Project Status](https://github.com/shiftbloom-studio/va-dispatcher/wiki/Project-Status)
 - [Repository](https://github.com/shiftbloom-studio/va-dispatcher)

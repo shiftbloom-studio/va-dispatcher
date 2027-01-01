@@ -19,7 +19,7 @@ The current deployment is branded for **vSAS** at `/vsas`, while the API and dat
 | Configure or troubleshoot Hoppie                       | [ACARS and Hoppie](https://github.com/shiftbloom-studio/va-dispatcher/wiki/ACARS-and-Hoppie)                     |
 | Integrate with the REST API                            | [API Guide](https://github.com/shiftbloom-studio/va-dispatcher/wiki/API-Guide)                                   |
 | Review security or GDPR responsibilities               | [Security and Privacy](https://github.com/shiftbloom-studio/va-dispatcher/wiki/Security-and-Privacy)             |
-| See what is implemented                                | [Project Status](https://github.com/shiftbloom-studio/va-dispatcher/wiki/Project-Status-and-Limitations)         |
+| See what is implemented                                | [Project Status](https://github.com/shiftbloom-studio/va-dispatcher/wiki/Project-Status)                         |
 
 ## System at a glance
 
@@ -82,7 +82,7 @@ Production runs as two Cloudflare Workers on one hostname. The Next.js web Worke
   flights or cancel eligible pre-departure flights; terminal history is preserved.
 - The repository provides privacy-by-default technical controls, not a legal compliance certification. Every operator remains responsible for its own legal configuration and procedures.
 
-See [Project Status](https://github.com/shiftbloom-studio/va-dispatcher/wiki/Project-Status-and-Limitations) for everything that is implemented and the operating notes.
+See [Project Status](https://github.com/shiftbloom-studio/va-dispatcher/wiki/Project-Status) for everything that is implemented and the operating notes.
 
 ## Sources of truth
 
