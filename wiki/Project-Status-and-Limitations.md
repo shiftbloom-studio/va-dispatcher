@@ -1,6 +1,6 @@
-# Project Status and Limitations
+# Project Status
 
-This page records the implemented boundary reviewed against the integrated
+This page records what is implemented, reviewed against the integrated
 application on 18 August 2026. Re-verify it whenever behavior changes.
 
 ## Implemented
@@ -24,23 +24,22 @@ application on 18 August 2026. Re-verify it whenever behavior changes.
 | Schema workflow     | Canonical Drizzle schema, generated D1 migrations, and local D1 contract checks                                    |
 | Verification        | Unit/component contracts, local D1 contracts, fast browser workflows, two integrated app journeys                  |
 
-## Operational boundaries
+## Operating notes
 
 ### External providers
 
 - Production Hoppie requires a tenant-owned ground-station callsign and logon,
   stable encryption key, and a working one-minute scheduler. Hoppie acceptance
-  is not a delivery or read receipt.
+  confirms that the network took the message.
 - SimBrief requires the application's API key and the pilot's own verified
   SimBrief account. Navigraph requires registered OAuth credentials and exact
   callback URLs.
-- Automated tests use deterministic local adapters. They do not prove live
-  provider availability, network affiliation, delivery, or OAuth registration.
+- Automated tests use deterministic local adapters. Check live provider
+  availability, delivery and OAuth registration on the deployment.
 
 ### Simulator and monitoring
 
 - Pilots use a separately deployed MSFS client with a revocable device token.
-  The web application does not impersonate the simulator.
 - Dispatcher telemetry cards and presence are operational awareness tools, not
   certified navigation or a real-world flight-following system.
 - ACARS progress text and simulator telemetry remain distinct provenance
@@ -50,31 +49,28 @@ application on 18 August 2026. Re-verify it whenever behavior changes.
 
 - Web ACARS is dispatcher/admin only; pilots communicate from their simulator
   client.
-- There is no automatic resend after an uncertain provider outcome. The UI
-  tells the dispatcher to check the conversation before composing a new send.
+- After an uncertain provider outcome, the UI tells the dispatcher to check the
+  conversation before composing a new send.
 - The application suppresses repeat inbound payloads within a bounded window,
-  but intentionally allows the same legitimate text again later.
-- Poll-health dashboards, delivery/read receipts, and automatic flight
-  correlation are not promised by the current product.
+  and intentionally allows the same legitimate text again later.
 
 ### Privacy and governance
 
-- Software supports retention and data-subject operations; it does not certify
-  GDPR compliance or choose a lawful retention schedule for an operator.
+- The software supports retention and data-subject operations. The operator
+  chooses the retention schedule and answers for GDPR compliance.
 - Legal review, policy approval, backups, and external-provider completion
   tasks remain operator responsibilities.
-- Audit events are access-controlled operational evidence, not a tamper-evident
-  external ledger.
+- Audit events are access-controlled operational evidence.
 
 ### Deployment and product shape
 
-- The backend is multi-tenant, while the checked-in web presentation registry
-  currently contains only vSAS.
+- The backend is multi-tenant. The checked-in web presentation registry starts
+  with vSAS.
 - Schema changes ship as generated D1 migrations, applied on every deploy.
 - The integrated E2E authority is deliberately non-production-only and runs
   against an in-memory local D1 database.
-- A successful local or CI run is not a substitute for a post-deployment stem,
-  bot-score, zone-route, static-asset, and live-provider acceptance check.
+- After a deployment, run a stem, bot-score, zone-route, static-asset, and
+  live-provider acceptance check.
 
 ## Release-readiness checklist
 
