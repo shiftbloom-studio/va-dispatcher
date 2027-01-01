@@ -6,8 +6,7 @@
 
 Multi-tenant Virtual Airline Live Dispatch & ACARS tool.
 
-For the full product guide, architecture, API reference, operating runbooks,
-and current limitations, see the
+For the full product guide, architecture, API reference and operating runbooks, see the
 [project Wiki](https://github.com/shiftbloom-studio/va-dispatcher/wiki).
 
 - **One tenant = one Virtual Airline** (first: **vSAS**)
