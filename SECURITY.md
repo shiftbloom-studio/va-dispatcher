@@ -2,8 +2,7 @@
 
 ## Supported versions
 
-VA Dispatch is currently developed before its first stable release. Security
-fixes are applied to the latest commit on the default branch.
+Security fixes are applied to the latest commit on the default branch.
 
 | Version                 | Supported |
 | ----------------------- | --------- |
