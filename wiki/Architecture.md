@@ -158,7 +158,7 @@ pending migrations before the new code goes live. See [Data Model](https://githu
 
 ## Security boundaries
 
-- **Identity boundary:** stem access token (EdDSA or ML-DSA-65 JWT) and its `orgs` claim.
+- **Identity boundary:** stem access token (ML-DSA-65 JWT) and its `orgs` claim.
 - **Tenant boundary:** a stem organization maps to exactly one database tenant; all reads and mutations scope by it.
 - **Authorization boundary:** role hierarchy plus resource ownership checks.
 - **Automation boundary:** Cloudflare bot score for mutations, cron triggers for scheduled jobs, and `CRON_SECRET` for manual internal runs.

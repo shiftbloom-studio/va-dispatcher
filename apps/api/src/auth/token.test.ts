@@ -13,10 +13,10 @@ const ISSUER = "https://auth.example.test";
 const AUDIENCE = "va-dispatch-api";
 const CLIENT_ID = "va-client";
 
-/** stem's signing algorithms, plus one it never uses. */
+/** stem's signing algorithm, plus classical ones that are refused. */
 const ALGORITHMS = {
-  EdDSA: "Ed25519",
   "ML-DSA-65": "ML-DSA-65",
+  EdDSA: "Ed25519",
   ES256: "ES256",
 } as const;
 type Alg = keyof typeof ALGORITHMS;
@@ -37,7 +37,7 @@ async function token(
     alg?: Alg;
   } = {},
 ) {
-  const alg = options.alg ?? "EdDSA";
+  const alg = options.alg ?? "ML-DSA-65";
   const jwt = new SignJWT({ azp: options.clientId ?? CLIENT_ID, ...claims })
     .setProtectedHeader({
       alg,
@@ -161,25 +161,27 @@ describe("access token verification", () => {
     });
   });
 
-  it.each(["EdDSA", "ML-DSA-65"] as const)(
-    "accepts a token signed with %s",
+  it("accepts a token signed with ML-DSA-65", async () => {
+    await expect(
+      verifyAccessToken(
+        await token({ orgs: { org_1: "member" } }, { alg: "ML-DSA-65" }),
+      ),
+    ).resolves.toMatchObject({
+      userId: "user_1",
+      orgs: { org_1: "member" },
+    });
+  });
+
+  it.each(["EdDSA", "ES256"] as const)(
+    "rejects a token signed with %s, even when its key is published",
     async (alg) => {
-      await expect(
-        verifyAccessToken(await token({ orgs: { org_1: "member" } }, { alg })),
-      ).resolves.toMatchObject({
-        userId: "user_1",
-        orgs: { org_1: "member" },
-      });
+      const result = verifyAccessToken(
+        await token({ orgs: { org_1: "member" } }, { alg }),
+      );
+      await expect(result).rejects.toBeInstanceOf(AppError);
+      await expect(result).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     },
   );
-
-  it("rejects a token signed with an algorithm stem does not use", async () => {
-    const result = verifyAccessToken(
-      await token({ orgs: { org_1: "member" } }, { alg: "ES256" }),
-    );
-    await expect(result).rejects.toBeInstanceOf(AppError);
-    await expect(result).rejects.toMatchObject({ code: "UNAUTHORIZED" });
-  });
 
   it("accepts a ~5 KB ML-DSA-65 bearer token in the auth middleware", async () => {
     const app = new Hono<{ Variables: AppVariables }>();
