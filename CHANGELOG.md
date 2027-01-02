@@ -4,6 +4,10 @@ All notable changes to this project are listed here.
 
 ## Unreleased
 
+### Security
+
+- The API and the web app accept ML-DSA-65 (post-quantum) tokens from stem only. EdDSA is refused.
+
 ### Added
 
 - Pilots have a logbook with block time, distance, airports and a map of the routes they flew.

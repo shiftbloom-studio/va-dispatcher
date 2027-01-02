@@ -29,10 +29,10 @@ const config = {
   resource: "https://va.example.test/api",
 } as AuthConfig;
 
-/** stem's signing algorithms, plus one it never uses. */
+/** stem's signing algorithm, plus classical ones that are refused. */
 const ALGORITHMS = {
-  EdDSA: "Ed25519",
   "ML-DSA-65": "ML-DSA-65",
+  EdDSA: "Ed25519",
   ES256: "ES256",
 } as const;
 type Alg = keyof typeof ALGORITHMS;
@@ -132,24 +132,24 @@ describe("token requests", () => {
 });
 
 describe("ID token verification", () => {
-  it.each(["EdDSA", "ML-DSA-65"] as const)(
-    "accepts an ID token signed with %s",
+  it("accepts an ID token signed with ML-DSA-65", async () => {
+    await expect(
+      verifyIdToken(config, await idToken("ML-DSA-65"), "nonce-1"),
+    ).resolves.toEqual({
+      sub: "user-1",
+      name: "Test Pilot",
+      email: "pilot@example.test",
+    });
+  });
+
+  it.each(["EdDSA", "ES256"] as const)(
+    "rejects an ID token signed with %s, even when its key is published",
     async (alg) => {
       await expect(
         verifyIdToken(config, await idToken(alg), "nonce-1"),
-      ).resolves.toEqual({
-        sub: "user-1",
-        name: "Test Pilot",
-        email: "pilot@example.test",
-      });
+      ).rejects.toMatchObject({ code: "ERR_JOSE_ALG_NOT_ALLOWED" });
     },
   );
-
-  it("rejects an ID token signed with an algorithm stem does not use", async () => {
-    await expect(
-      verifyIdToken(config, await idToken("ES256"), "nonce-1"),
-    ).rejects.toMatchObject({ code: "ERR_JOSE_ALG_NOT_ALLOWED" });
-  });
 
   it("rejects an ML-DSA-65 ID token with another nonce", async () => {
     await expect(

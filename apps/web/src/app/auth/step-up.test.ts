@@ -30,7 +30,7 @@ let idTokenSub = "user-1";
 
 beforeAll(async () => {
   vi.stubGlobal("crypto", webcrypto);
-  keys = await generateKeyPair("Ed25519");
+  keys = await generateKeyPair("ML-DSA-65");
 });
 
 function unsignedJwt(payload: Record<string, unknown>) {
@@ -54,13 +54,13 @@ beforeEach(() => {
       }
       if (url === `${ISSUER}/api/auth/jwks`) {
         const jwk = { ...(await exportJWK(keys.publicKey)), kid: "k1" };
-        return Response.json({ keys: [{ ...jwk, alg: "EdDSA" }] });
+        return Response.json({ keys: [{ ...jwk, alg: "ML-DSA-65" }] });
       }
       if (url === `${ISSUER}/api/auth/oauth2/token`) {
         const body = new URLSearchParams(String(init?.body));
         const nonce = body.get("code");
         const idToken = await new SignJWT({ nonce })
-          .setProtectedHeader({ alg: "EdDSA", kid: "k1" })
+          .setProtectedHeader({ alg: "ML-DSA-65", kid: "k1" })
           .setIssuer(ISSUER)
           .setAudience("va-client")
           .setSubject(idTokenSub)

@@ -45,9 +45,9 @@ all on Cloudflare.
   refresh token is visible at once from every location. An alarm deletes the
   entry after 30 days, like the cookie. The class is exported from
   `apps/web/worker/index.ts`, the Worker entry that wraps vinext's handler.
-- **Token signatures:** stem signs with EdDSA (Ed25519) or ML-DSA-65. Both
-  Workers accept exactly these two. ML-DSA-65 verification uses WebCrypto and
-  needs the `webcrypto_modern_algorithms` compatibility flag, which
+- **Token signatures:** stem signs with ML-DSA-65, and both Workers accept
+  nothing else. Verification uses WebCrypto and needs the
+  `webcrypto_modern_algorithms` compatibility flag, which
   `apps/api/wrangler.jsonc` and `apps/web/cloudflare.config.ts` set next to
   `nodejs_compat`.
 

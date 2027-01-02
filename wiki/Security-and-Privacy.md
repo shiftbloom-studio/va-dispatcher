@@ -19,7 +19,7 @@ Compromise or misconfiguration at one boundary must not be assumed safe because 
 
 ### Authentication and tenant isolation
 
-- stem access-token (EdDSA or ML-DSA-65 JWT) verification on business routes.
+- stem access-token (ML-DSA-65 JWT) verification on business routes.
 - Membership in the tenant's organization (`orgs` claim) required for business data; the narrow application route
   verifies a user without organization context and exposes no operational data.
 - Narrow trusted bootstrap for only `VSAS_AUTH_ORG_ID`.
